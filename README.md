@@ -1,1 +1,65 @@
-# EKG-Archiv
+# EKG-Archiv (Arbeitstitel)
+
+> **Experimentelle Software – kein Medizinprodukt – keine ärztliche Diagnose.**
+> *Experimental software – not a medical device – not a medical diagnosis.*
+
+Liest Einkanal-EKGs eines **Checkme Plus** (USB-Gerätetyp 53, Bluetooth-Name „Pulsebit ####“) über USB oder Bluetooth LE aus
+und verwaltet sie lokal: Personen A/B frei benennbar, nachträgliche Zuordnung mit Historie, Backups beim Start.
+Geplant: Oberfläche (Qt), Kalender, Darstellung auf EKG-Papier, Arztberichte (PDF), Exporte (CSV, JSON, EDF+, WFDB),
+umschaltbare Signalfilter und eine offene Schnittstelle für automatische Analysen.
+
+Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
+
+## Stand
+
+| Baustein | Stand |
+|---|---|
+| Protokoll USB/BLE, CRC-8 | fertig, getestet |
+| Dateiformate (`1dlc.dat`, `usr.dat`, Wellenform) | fertig, mit echten Aufnahmen geprüft |
+| Auslesen USB/BLE | fertig, am Gerät noch zu erproben |
+| Archiv (SQLite + Originaldateien, Personen, Zuordnung, Historie, Backups) | fertig, getestet |
+| Kommandozeile | vorläufig |
+| Oberfläche, Visualisierung, Berichte, Exporte, Filter | offen |
+
+## Installation (Entwicklung)
+
+```bash
+brew install uv hidapi        # macOS
+uv sync
+uv run pytest
+```
+
+## Benutzung (vorläufig über die Kommandozeile)
+
+```bash
+uv run ekg-archiv read --usb          # am Gerät den USB-Modus einschalten
+uv run ekg-archiv read --ble          # am Gerät Bluetooth einschalten
+uv run ekg-archiv list
+uv run ekg-archiv persons
+uv run ekg-archiv rename-person 1 "Name"
+uv run ekg-archiv assign --to 1 --unassigned       # Einzelbetrieb-Aufnahmen zuordnen
+uv run ekg-archiv history <record_uuid>
+uv run ekg-archiv set-backups 20
+```
+
+Archivordner: macOS `~/Library/Application Support/ekg-archiv`, Windows `%LOCALAPPDATA%\ekg-archiv`
+(oder `--data-dir` bzw. `EKG_ARCHIV_DATA`).
+
+### USB-Hinweis
+
+Das Gerät beendet den USB-Modus nach jeder Sitzung. Das Programm wartet, bis das Gerät antwortet, holt alles in einem
+Durchgang und beendet die Sitzung. Für das nächste Auslesen den USB-Modus am Gerät erneut einschalten.
+
+## Testdaten
+
+Die Tests nutzen künstliche Daten. Echte Aufnahmen sind Gesundheitsdaten und gehören **nie** ins Repository.
+Optionaler Test mit lokalen Gerätedateien: `EKG_ARCHIV_TESTDATA=<Ordner mit 1dlc.dat> uv run pytest`.
+
+## Grundlage
+
+Protokoll- und Formatbeschreibung: separates Analyseprojekt (docs/00–07), dort auch die Anforderungen (`R-…`).
+Es werden keine Hersteller-Binaries weitergegeben. Schreibend ist nur „Uhr stellen“ (`read --ble --set-time`).
+
+## Lizenz
+
+GPL-3.0-or-later, siehe [LICENSE](LICENSE).

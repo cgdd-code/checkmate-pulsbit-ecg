@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.5.1] – 2026-12-09
+
+### Fixed
+- Windows: PDF reports created from the command line had no text (Qt platform “offscreen” loads no system fonts
+  there). “offscreen” is now only used on Linux without a display.
+- Export tests read files explicitly as UTF-8 (failed on Windows).
+
 ## [0.5.0] – 2026-12-09
 
 ### Changed
@@ -53,6 +60,7 @@ the development history; the code of those versions still reports `0.1.0.dev0` a
   assignment with history, backups on every start.
 - Command line interface. Reading over USB and BLE verified on a real device (byte-identical results).
 
+[0.5.1]: https://github.com/cgdd-code/checkmate-pulsbit-ecg/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/cgdd-code/checkmate-pulsbit-ecg/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cgdd-code/checkmate-pulsbit-ecg/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cgdd-code/checkmate-pulsbit-ecg/compare/v0.2.0...v0.3.0

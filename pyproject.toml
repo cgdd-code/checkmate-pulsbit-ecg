@@ -1,6 +1,6 @@
 [project]
 name = "checkmate-pulsbit-ecg"
-version = "0.5.0"
+version = "0.5.1"
 description = "Reads, archives, shows and exports single-lead ECGs of a Checkme Plus device (USB/Bluetooth). Experimental – not a medical device. Not affiliated with the trademark owners."
 readme = "README.md"
 license = "GPL-3.0-or-later"

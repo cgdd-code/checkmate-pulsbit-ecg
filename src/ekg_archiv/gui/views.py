@@ -36,9 +36,10 @@ class EcgPaperView(QWidget):
         self._relayout()
 
     def px_per_mm(self) -> float:
+        # physikalische DPI beziehen sich auf Gerätepixel; Qt zeichnet in logischen Pixeln (Retina: Faktor 2)
         scr = self.screen()
-        dpi = scr.physicalDotsPerInch() if scr else 96.0
-        if not 50 <= dpi <= 400:
+        dpi = scr.physicalDotsPerInch() / scr.devicePixelRatio() if scr else 96.0
+        if not 50 <= dpi <= 300:
             dpi = 96.0
         return dpi / 25.4 * self._zoom
 
@@ -140,6 +141,7 @@ class FilterBar(QWidget):
         self.smooth = QSpinBox()
         self.smooth.setRange(0, 15)
         self.smooth.setSpecialValueText(self.tr("off"))
+        self.smooth.setMinimumWidth(self.smooth.fontMetrics().horizontalAdvance(self.tr("off")) + 48)
         for w in (QLabel(self.tr("Filter:")), self.profile, QLabel(self.tr("High-pass")), self.hp, self.median,
                   QLabel(self.tr("Low-pass")), self.lp, QLabel(self.tr("Mains")), self.notch,
                   QLabel(self.tr("Smoothing")), self.smooth):

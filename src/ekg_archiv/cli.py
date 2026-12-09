@@ -1,0 +1,188 @@
+"""Kommandozeile für EKG-Archiv (vorläufig, bis die Oberfläche steht).
+
+Beispiele:
+  ekg-archiv read --usb              # USB-Modus am Gerät einschalten, dann alles Neue holen
+  ekg-archiv read --ble [--set-time] # Bluetooth am Gerät einschalten
+  ekg-archiv list
+  ekg-archiv persons
+  ekg-archiv rename-person 1 "Erika"
+  ekg-archiv assign --to 1 --unassigned
+  ekg-archiv assign --to 2 <record_uuid> ...
+  ekg-archiv history <record_uuid>
+  ekg-archiv set-backups 20
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+import sys
+from pathlib import Path
+
+from . import APP_ID, APP_NAME, DISCLAIMER_DE, __version__
+from .archive import Archive
+from .device import formats
+
+
+def default_data_dir() -> Path:
+    env = os.environ.get("EKG_ARCHIV_DATA")
+    if env:
+        return Path(env)
+    from platformdirs import user_data_dir
+
+    return Path(user_data_dir(APP_ID, appauthor=False))
+
+
+def _p(msg: str) -> None:
+    print(msg, file=sys.stderr)
+
+
+async def _read(archive: Archive, args) -> int:
+    from .device.link import BleLink, UsbLink
+    from .device.session import download
+
+    if args.usb:
+        _p("Bitte am Gerät den USB-Modus einschalten …")
+        link = UsbLink.open_when_ready(wait_s=args.wait, progress=_p)
+    else:
+        link = await BleLink.connect(args.address, progress=_p)
+    try:
+        if args.set_time:
+            if not args.ble:
+                _p("Uhr stellen geht nur über Bluetooth – übersprungen.")
+            else:
+                await link.set_time()
+                _p("Geräteuhr auf Rechnerzeit gestellt.")
+        info = await link.device_info()
+        res = await download(link, archive.known_record_names(info.serial), progress=_p)
+    finally:
+        await link.close()
+    rep = archive.import_download(res)
+    print(f"neu: {len(rep.added)}, schon im Archiv: {len(res.skipped)}, "
+          f"nicht abrufbar: {len(res.missing)}, Konflikte: {len(rep.conflicts)}, Fehler: {len(rep.errors)}")
+    for name in rep.conflicts:
+        print(f"  KONFLIKT {name}: gleiche Aufnahme mit anderem Inhalt – nichts überschrieben")
+    for name, err in rep.errors.items():
+        print(f"  FEHLER {name}: {err}")
+    if len(res.records) >= formats.DEVICE_CAPACITY - 10:
+        print(f"Hinweis: {len(res.records)} von {formats.DEVICE_CAPACITY} Speicherplätzen belegt.")
+    return 0
+
+
+def _import_dir(archive: Archive, args) -> int:
+    d = Path(args.dir)
+    list_raw = (d / formats.LIST_FILE).read_bytes()
+    files = {}
+    for rec in formats.parse_dlc_list(list_raw):
+        p = d / rec.record_name
+        if p.exists():
+            files[rec.record_name] = p.read_bytes()
+    rep = archive.import_files(args.serial, list_raw, files)
+    print(f"neu: {len(rep.added)}, Dubletten: {len(rep.duplicates)}, Konflikte: {len(rep.conflicts)}, Fehler: {len(rep.errors)}")
+    return 0
+
+
+def _list(archive: Archive, args) -> int:
+    persons = {p.person_id: p.label() for p in archive.persons()}
+    for r in archive.recordings():
+        ecg_mode = formats.measure_mode(r["measure_mode"])
+        diag = formats.DeviceDiagnosis(r["diagnosis"])
+        slot = formats.USER_SLOT_NAMES.get(r["device_user_slot"]) or "–"
+        person = persons.get(r["person_id"], "(nicht zugeordnet)")
+        print(f"{r['record_uuid']}  {r['recorded_at_local'].replace('T', ' ')}  Gerät:{slot}  {person:<18} "
+              f"HR {r['hr']:>3}  {ecg_mode.lead:<10} {ecg_mode.electrodes:<8} {', '.join(diag.flags)}")
+    return 0
+
+
+def _persons(archive: Archive, args) -> int:
+    for p in archive.persons():
+        n = len(archive.recordings(person_id=p.person_id))
+        print(f"{p.person_id:>3}  {p.label():<24} {n} Aufnahmen")
+    print(f"  –  (nicht zugeordnet)          {len(archive.recordings(unassigned=True))} Aufnahmen")
+    return 0
+
+
+def _assign(archive: Archive, args) -> int:
+    uuids = list(args.uuids)
+    if args.unassigned:
+        uuids += [r["record_uuid"] for r in archive.recordings(unassigned=True)]
+    if not uuids:
+        _p("Keine Aufnahmen angegeben.")
+        return 2
+    target = None if args.to == "none" else int(args.to)
+    print(f"{archive.assign(uuids, target, note=args.note)} Aufnahmen umgehängt.")
+    return 0
+
+
+def _history(archive: Archive, args) -> int:
+    persons = {p.person_id: p.label() for p in archive.persons()}
+    for h in archive.history(args.uuid):
+        old = persons.get(h["old_person_id"], "–")
+        new = persons.get(h["new_person_id"], "–")
+        print(f"{h['changed_at']}  {h['source']:<6}  {old} → {new}  {h['note'] or ''}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog=APP_ID, description=f"{APP_NAME} {__version__} – {DISCLAIMER_DE}")
+    ap.add_argument("--data-dir", type=Path, default=None, help="Archivordner (Standard: Benutzerprofil)")
+    ap.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("read", help="Gerät auslesen und neue Aufnahmen archivieren")
+    g = r.add_mutually_exclusive_group(required=True)
+    g.add_argument("--usb", action="store_true")
+    g.add_argument("--ble", action="store_true")
+    r.add_argument("--address", help="BLE-Adresse (sonst erstes Gerät „Pulsebit …“)")
+    r.add_argument("--wait", type=float, default=120, help="USB: Sekunden warten auf den USB-Modus")
+    r.add_argument("--set-time", action="store_true", help="SCHREIBEND: Geräteuhr stellen (nur BLE)")
+
+    i = sub.add_parser("import-dir", help="Gerätedateien aus einem Ordner importieren (1dlc.dat + Aufnahmen)")
+    i.add_argument("dir")
+    i.add_argument("--serial", required=True, help="Seriennummer des Geräts")
+
+    sub.add_parser("list", help="Aufnahmen auflisten")
+    sub.add_parser("persons", help="Personen auflisten")
+    rp = sub.add_parser("rename-person", help="Person benennen (leer = Standardname)")
+    rp.add_argument("person_id", type=int)
+    rp.add_argument("name", nargs="?", default="")
+    a = sub.add_parser("assign", help="Aufnahmen einer Person zuordnen")
+    a.add_argument("--to", required=True, help="person_id oder 'none'")
+    a.add_argument("--unassigned", action="store_true", help="alle nicht zugeordneten Aufnahmen")
+    a.add_argument("--note")
+    a.add_argument("uuids", nargs="*")
+    h = sub.add_parser("history", help="Zuordnungshistorie einer Aufnahme")
+    h.add_argument("uuid")
+    b = sub.add_parser("set-backups", help="Anzahl der Backups beim Start")
+    b.add_argument("count", type=int)
+
+    args = ap.parse_args(argv)
+    _p(DISCLAIMER_DE)
+    archive = Archive(args.data_dir or default_data_dir())
+    try:
+        if args.cmd == "read":
+            return asyncio.run(_read(archive, args))
+        if args.cmd == "import-dir":
+            return _import_dir(archive, args)
+        if args.cmd == "list":
+            return _list(archive, args)
+        if args.cmd == "persons":
+            return _persons(archive, args)
+        if args.cmd == "rename-person":
+            archive.rename_person(args.person_id, args.name)
+            return 0
+        if args.cmd == "assign":
+            return _assign(archive, args)
+        if args.cmd == "history":
+            return _history(archive, args)
+        if args.cmd == "set-backups":
+            archive.set_setting("backup_keep", str(args.count))
+            return 0
+    finally:
+        archive.close()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

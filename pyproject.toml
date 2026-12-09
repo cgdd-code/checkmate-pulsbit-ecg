@@ -1,0 +1,33 @@
+[project]
+name = "ekg-archiv"
+version = "0.1.0.dev0"
+description = "EKG-Archiv (Arbeitstitel): Auslesen, Archivieren und Darstellen von Einkanal-EKGs eines Checkme-Plus-Geräts. Experimentell, kein Medizinprodukt."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "hidapi>=0.14",
+    "bleak>=1.0",
+    "numpy>=1.26",
+    "platformdirs>=4.0",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.7", "pyqtgraph>=0.13"]
+
+[project.scripts]
+ekg-archiv = "ekg_archiv.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ekg_archiv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

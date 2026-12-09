@@ -134,6 +134,7 @@ class ImportReport:
     duplicates: list[str] = field(default_factory=list)  # record_names
     conflicts: list[str] = field(default_factory=list)  # record_names
     errors: dict[str, str] = field(default_factory=dict)  # record_name -> Fehler
+    warnings: dict[str, list[str]] = field(default_factory=dict)  # record_name -> Plausibilitätshinweise
 
 
 @dataclass
@@ -295,6 +296,8 @@ class Archive:
             except formats.FormatError as e:
                 rep.errors[rec.record_name] = str(e)
                 continue
+            if w := ecg.plausibility_warnings():
+                rep.warnings[rec.record_name] = w
             sha = self.blobs.put(data)
             existing = self.db.execute(
                 "SELECT record_uuid, ecg_sha256 FROM recording WHERE device_id = ? AND record_name = ?",

@@ -23,6 +23,9 @@ DLC_RECORD_LEN = 17
 USER_RECORD_LEN = 27
 ECG_HEADER_LEN = 44
 DEVICE_CAPACITY = 100  # laut Bedienungsanleitung
+# Am Gerät einstellbare Aufnahmedauer (Angabe des Eigentümers, Gerätemenü); 300 s nur mit Kabel-Elektroden.
+ALLOWED_DURATIONS_S = (30, 60, 300)
+CABLE_ONLY_DURATIONS_S = (300,)
 
 # Benutzerbyte 15 im Listeneintrag
 USER_SLOT_SINGLE = 0
@@ -200,7 +203,25 @@ class EcgFile:
 
     @property
     def duration_s(self) -> float:
+        """Tatsächliche Dauer aus der Samplezahl (z. B. 7501 / 250 = 30,004 s)."""
         return len(self.samples) / self.sample_rate_hz
+
+    @property
+    def nominal_duration_s(self) -> int:
+        """Vom Gerät angegebene Dauer: ein HR-Wert (u16) pro Sekunde → hrsDataSize / 2 (docs/04 §3a)."""
+        return self.hrs_data_size // 2
+
+    def plausibility_warnings(self) -> list[str]:
+        """Hinweise auf ungewöhnliche Dateien. Die Aufnahme bleibt trotzdem gültig und wird importiert."""
+        w = []
+        nominal = self.nominal_duration_s
+        if nominal not in ALLOWED_DURATIONS_S:
+            w.append(f"unusual_duration:{nominal}s")
+        if abs(self.duration_s - nominal) > 1.0:
+            w.append(f"duration_mismatch:{self.duration_s:.3f}s_vs_{nominal}s")
+        if nominal in CABLE_ONLY_DURATIONS_S and self.measure_mode.electrodes != "cable":
+            w.append(f"long_recording_without_cable:mode_{self.measure_mode.code}")
+        return w
 
     @property
     def millivolts(self) -> np.ndarray:

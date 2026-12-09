@@ -1,8 +1,9 @@
 """Minimaler EDF+-Schreiber (EDF+C, ein EKG-Kanal + Annotationskanal).
 
 Spezifikation: https://www.edfplus.info/specs/edfplus.html
-Datensätze à 1 s; ist die Länge kein Vielfaches der Abtastrate, wird ein einziger Datensatz mit exakter Dauer
-geschrieben (kein Auffüllen mit Nullen, das wäre eine scheinbare Nulllinie). Die Digitalwerte sind die int16-Werte; physikalisch mV über den linearen Faktor.
+Datensätze à 1 s, wenn die Länge ein Vielfaches der Abtastrate ist. Sonst (Gerät: 30/60/300 s + 1 Sample) gleich große
+Datensätze, deren Samplezahl die Gesamtlänge teilt und die ≤ 61440 Byte bleiben (Empfehlung der Spezifikation).
+Nie Auffüllen mit Nullen: das wäre eine scheinbare Nulllinie. Die Digitalwerte sind die int16-Werte; physikalisch mV über den linearen Faktor.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import re
 import numpy as np
 
 ANN_BYTES_PER_RECORD = 60  # 30 „Samples“ à 2 Byte für den Annotationskanal
+MAX_RECORD_BYTES = 61440
 _MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -28,6 +30,29 @@ def _num(x: float, width: int = 8) -> str:
         if len(s) <= width:
             return s
     raise ValueError(f"{x} passt nicht in {width} Zeichen")
+
+
+def record_samples(n: int, fs: int) -> int:
+    """Samples pro Datensatz: fs, wenn es n teilt; sonst der größte Teiler von n, der in MAX_RECORD_BYTES passt.
+    Ist dieser zu klein (Primzahl-Längen), ein einziger Datensatz (überschreitet dann nur die Empfehlung)."""
+    if n <= 0:
+        return 1
+    if n % fs == 0:
+        return fs
+    limit = (MAX_RECORD_BYTES - ANN_BYTES_PER_RECORD) // 2
+    if n <= limit:
+        return n
+    best = max((m for m in _divisors(n) if m <= limit), default=1)
+    return best if best >= fs // 2 else n
+
+
+def _divisors(n: int):
+    i = 1
+    while i * i <= n:
+        if n % i == 0:
+            yield i
+            yield n // i
+        i += 1
 
 
 def _edf_token(s: str) -> str:
@@ -48,13 +73,11 @@ def write_edf(
     annotations: list[tuple[float, str]] = (),
 ) -> None:
     digital = np.asarray(digital, dtype="<i2")
-    if len(digital) and len(digital) % fs == 0:
-        n_rec, per_rec, rec_dur = len(digital) // fs, fs, "1"
-    else:
-        n_rec, per_rec = 1, max(1, len(digital))
-        rec_dur = _num(per_rec / fs)
-        if float(rec_dur) * fs != per_rec:
-            raise ValueError(f"Dauer {per_rec}/{fs} s nicht exakt darstellbar")
+    per_rec = record_samples(len(digital), fs)
+    n_rec = max(1, len(digital)) // per_rec
+    rec_dur = _num(per_rec / fs)
+    if abs(float(rec_dur) * fs - per_rec) > 1e-9:
+        raise ValueError(f"Datensatzdauer {per_rec}/{fs} s nicht exakt darstellbar")
     data = np.zeros(n_rec * per_rec, dtype="<i2")
     data[: len(digital)] = digital
 
@@ -95,7 +118,7 @@ def write_edf(
         f.write(hdr)
         for r in range(n_rec):
             f.write(data[r * per_rec : (r + 1) * per_rec].tobytes())
-            tal = f"+{_num(r * float(rec_dur))}\x14\x14\x00".encode("ascii")
+            tal = f"+{_num(r * per_rec / fs, 12)}\x14\x14\x00".encode("ascii")
             if r == 0:
                 for onset, text in ann:
                     tal += f"+{onset:g}\x14{text}\x14\x00".encode("utf-8")

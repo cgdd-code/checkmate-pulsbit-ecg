@@ -65,6 +65,7 @@ async def _read(archive: Archive, args) -> int:
         print(f"  KONFLIKT {name}: gleiche Aufnahme mit anderem Inhalt – nichts überschrieben")
     for name, err in rep.errors.items():
         print(f"  FEHLER {name}: {err}")
+    _print_warnings(rep)
     if len(res.records) >= formats.DEVICE_CAPACITY - 10:
         print(f"Hinweis: {len(res.records)} von {formats.DEVICE_CAPACITY} Speicherplätzen belegt.")
     return 0
@@ -80,7 +81,18 @@ def _import_dir(archive: Archive, args) -> int:
             files[rec.record_name] = p.read_bytes()
     rep = archive.import_files(args.serial, list_raw, files)
     print(f"neu: {len(rep.added)}, Dubletten: {len(rep.duplicates)}, Konflikte: {len(rep.conflicts)}, Fehler: {len(rep.errors)}")
+    _print_warnings(rep)
     return 0
+
+
+def _print_warnings(rep) -> None:
+    for name, ws in rep.warnings.items():
+        print(f"  HINWEIS {name}: {', '.join(ws)}")
+
+
+def _duration(r) -> str:
+    s = round(r["n_samples"] / r["sample_rate_hz"])
+    return f"{s // 60}:{s % 60:02d}"
 
 
 def _list(archive: Archive, args) -> int:
@@ -91,7 +103,7 @@ def _list(archive: Archive, args) -> int:
         slot = formats.USER_SLOT_NAMES.get(r["device_user_slot"]) or "–"
         person = persons.get(r["person_id"], "(nicht zugeordnet)")
         print(f"{r['record_uuid']}  {r['recorded_at_local'].replace('T', ' ')}  Gerät:{slot}  {person:<18} "
-              f"HR {r['hr']:>3}  {ecg_mode.lead:<10} {ecg_mode.electrodes:<8} {', '.join(diag.flags)}")
+              f"{_duration(r):>5}  HR {r['hr']:>3}  {ecg_mode.lead:<10} {ecg_mode.electrodes:<8} {', '.join(diag.flags)}")
     return 0
 
 

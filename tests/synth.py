@@ -19,8 +19,9 @@ def dlc_record(ts: str, hr: int = 70, user: int = 0, short_result: int = 0) -> b
     return bytes(r)
 
 
-def ecg_file(hr: int = 70, result: int = 0, mode: int = 1, seconds: int = 30, seed: int = 0) -> bytes:
-    n = 250 * seconds
+def ecg_file(hr: int = 70, result: int = 0, mode: int = 1, seconds: int = 30, seed: int = 0, extra: int = 0) -> bytes:
+    """Wie das Gerät: ``seconds`` = Nenndauer (ein HR-Wert pro Sekunde); echte Dateien haben ``extra=1`` Sample mehr."""
+    n = 250 * seconds + extra
     t = np.arange(n) / 250
     rng = np.random.default_rng(seed)
     beat = 60 / hr

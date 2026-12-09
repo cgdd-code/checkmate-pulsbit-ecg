@@ -58,7 +58,18 @@ def test_real_device_files():
         p = d / r.record_name
         if p.exists():
             e = formats.parse_ecg_file(p.read_bytes())
-            assert e.duration_s == pytest.approx(30, abs=1)
+            assert e.nominal_duration_s in formats.ALLOWED_DURATIONS_S and not e.plausibility_warnings()
             assert e.diagnosis.poor_signal or e.hr == r.hr
             parsed += 1
     assert parsed > 0
+
+
+@pytest.mark.parametrize("seconds,mode,warn", [
+    (30, 1, []), (60, 6, []), (300, 3, []), (300, 4, []),
+    (300, 1, ["long_recording_without_cable:mode_1"]),
+    (45, 1, ["unusual_duration:45s"]),
+])
+def test_recording_lengths(seconds, mode, warn):
+    e = formats.parse_ecg_file(ecg_file(seconds=seconds, mode=mode, extra=1))
+    assert e.nominal_duration_s == seconds and len(e.samples) == seconds * 250 + 1
+    assert e.plausibility_warnings() == warn

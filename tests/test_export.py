@@ -107,3 +107,27 @@ def test_edf_exact_length(tmp_path, n):
         assert e.getNSamples()[0] == n
         assert e.getFileDuration() == pytest.approx(n / 250)
         assert np.allclose(e.readSignal(0, digital=True), x)
+
+
+@pytest.mark.parametrize("seconds", [30, 60, 300])
+def test_edf_wfdb_all_device_lengths(tmp_path, seconds):
+    from ekg_archiv.export.edf import MAX_RECORD_BYTES, record_samples
+
+    from .synth import dlc_record, ecg_file
+
+    a = Archive(tmp_path / "a")
+    data = ecg_file(seconds=seconds, mode=3, extra=1)
+    rep = a.import_files("SN", dlc_record("20261210100000"), {"20261210100000": data})
+    assert not rep.warnings
+    res = export_recordings(a, rep.added, tmp_path / "e", ["edf", "wfdb", "json"])
+    ecg = formats.parse_ecg_file(data)
+    n = seconds * 250 + 1
+    assert 2 * record_samples(n, 250) + 60 <= MAX_RECORD_BYTES
+    with pyedflib.EdfReader(str(next((res.directory / "edf").glob("*.edf")))) as e:
+        assert e.getNSamples()[0] == n and e.getFileDuration() == pytest.approx(n / 250)
+        assert np.array_equal(e.readSignal(0, digital=True), ecg.samples)
+    rec = wfdb.rdrecord(str(next((res.directory / "wfdb").glob("*.hea")).with_suffix("")))
+    assert rec.sig_len == n
+    j = json.loads(next((res.directory / "json").glob("*.json")).read_text())
+    assert j["nominal_duration_s"] == seconds and j["duration_s"] == pytest.approx(n / 250)
+    a.close()

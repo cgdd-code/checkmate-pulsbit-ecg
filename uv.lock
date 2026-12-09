@@ -776,6 +776,7 @@ gui = [
 [package.dev-dependencies]
 dev = [
     { name = "pyedflib" },
+    { name = "pyside6" },
     { name = "pytest" },
     { name = "wfdb" },
 ]
@@ -794,6 +795,7 @@ provides-extras = ["gui"]
 [package.metadata.requires-dev]
 dev = [
     { name = "pyedflib", specifier = ">=0.1.42" },
+    { name = "pyside6", specifier = ">=6.7" },
     { name = "pytest", specifier = ">=8" },
     { name = "wfdb", specifier = ">=6.2.0" },
 ]

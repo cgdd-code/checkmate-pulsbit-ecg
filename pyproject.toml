@@ -24,6 +24,7 @@ ekg-archiv-gui = "ekg_archiv.gui.app:main"
 [dependency-groups]
 dev = [
     "pyedflib>=0.1.42",
+    "pyside6>=6.7",
     "pytest>=8",
     "wfdb>=6.2.0",
 ]

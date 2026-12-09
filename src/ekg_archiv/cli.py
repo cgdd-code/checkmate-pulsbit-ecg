@@ -16,22 +16,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import os
 import sys
 from pathlib import Path
 
 from . import APP_ID, APP_NAME, DISCLAIMER_DE, __version__
 from .archive import Archive
+from .config import default_data_dir
 from .device import formats
 
 
-def default_data_dir() -> Path:
-    env = os.environ.get("EKG_ARCHIV_DATA")
-    if env:
-        return Path(env)
-    from platformdirs import user_data_dir
-
-    return Path(user_data_dir(APP_ID, appauthor=False))
 
 
 def _p(msg: str) -> None:

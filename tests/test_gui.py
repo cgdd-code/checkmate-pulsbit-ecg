@@ -1,0 +1,68 @@
+"""Rauchtest der Oberfläche ohne Bildschirm (QT_QPA_PLATFORM=offscreen)."""
+
+import asyncio
+import os
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtCore import QSettings  # noqa: E402
+
+from ekg_archiv.archive import Archive  # noqa: E402
+from ekg_archiv.device.session import download  # noqa: E402
+
+from .synth import dlc_record, ecg_file  # noqa: E402
+from .test_archive import _device  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+
+@pytest.fixture
+def window(app, tmp_path):
+    from ekg_archiv.gui.main_window import MainWindow
+
+    a = Archive(tmp_path / "data")
+    a.import_download(asyncio.run(download(_device())))
+    a.import_files("SN-5MIN", dlc_record("20261210090000"), {"20261210090000": ecg_file(seconds=300, mode=3, extra=1)})
+    w = MainWindow(a, QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
+    yield w
+    w.close()
+    a.close()
+
+
+def test_list_selection_and_paper(window):
+    assert window.model.rowCount() == 5
+    window.table.selectRow(4)
+    assert window.paper.height() > window.paper.width()  # 5 min = 30 Zeilen
+    assert "300.0 s" in window.info.text()
+
+
+def test_person_filter_and_calendar(window):
+    import datetime as dt
+
+    window.person.setCurrentIndex(window.person.findData(-2))  # nicht zugeordnet
+    assert window.model.rowCount() == 3
+    window.person.setCurrentIndex(0)
+    window.calendar._toggle(__import__("PySide6.QtCore").QtCore.QDate(2026, 12, 3))
+    assert window.calendar.selected_days == {dt.date(2026, 12, 3)} and window.model.rowCount() == 2
+
+
+def test_filter_profile_switch(window):
+    window.table.selectRow(0)
+    window.filters.set_profile("monitor")
+    assert window.filters.spec().notch_hz == 50
+    window.filters.median.setChecked(True)
+    assert window.filters.profile_key() == "custom"
+
+
+def test_german_translation_complete(app):
+    from ekg_archiv.gui.app import I18N_DIR
+
+    ts = (I18N_DIR / "ekg_archiv_de.ts").read_text(encoding="utf-8")
+    assert 'type="unfinished"' not in ts
+    assert (I18N_DIR / "ekg_archiv_de.qm").exists()

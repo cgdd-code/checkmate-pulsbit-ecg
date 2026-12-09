@@ -1,0 +1,273 @@
+"""Dialoge: Hinweis beim ersten Start, Auslesen, Export, Personen, Einstellungen, Über."""
+
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+
+from PySide6.QtCore import QSettings, Qt, QThread
+from PySide6.QtWidgets import (
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
+    QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
+    QRadioButton, QSpinBox, QVBoxLayout, QWidget,
+)
+
+from .. import APP_NAME, PROJECT_URL, __version__
+from ..archive import Archive
+from ..dsp.filters import FilterSpec
+from ..export import FORMATS
+from . import texts
+from .worker import ReadWorker
+
+DISCLAIMER_VERSION = "1"
+
+
+def ensure_disclaimer_accepted(parent: QWidget | None, settings: QSettings) -> bool:
+    """Beim ersten Start (und bei geändertem Hinweistext) bestätigen lassen (docs/07 R-LEG-2)."""
+    if settings.value("disclaimer_accepted") == DISCLAIMER_VERSION:
+        return True
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Warning)
+    box.setWindowTitle(APP_NAME)
+    box.setText(f"<b>{texts.disclaimer()}</b>")
+    box.setInformativeText(QMessageBox.tr(
+        "This program is an experimental hobby project. It is not a medical device, is not certified and must not "
+        "be used for diagnosis or treatment decisions. Device findings and any analyses are hints only. "
+        "If you have symptoms, consult a doctor."))
+    accept = box.addButton(QMessageBox.tr("I understand"), QMessageBox.AcceptRole)
+    box.addButton(QMessageBox.tr("Quit"), QMessageBox.RejectRole)
+    box.exec()
+    if box.clickedButton() is accept:
+        settings.setValue("disclaimer_accepted", DISCLAIMER_VERSION)
+        return True
+    return False
+
+
+class ReadDialog(QDialog):
+    """Fortschritt beim Auslesen; startet den Worker in einem Thread."""
+
+    def __init__(self, parent, transport: str, known: dict[str, set[str]], set_clock: bool):
+        super().__init__(parent)
+        self.setWindowTitle(self.tr("Read device"))
+        self.setMinimumSize(520, 320)
+        self.result_data = None
+        self.error: str | None = None
+        lay = QVBoxLayout(self)
+        hint = (self.tr("Connect the cable and switch on <b>USB mode</b> on the device. "
+                        "The program waits until the device answers.")
+                if transport == "usb" else
+                self.tr("Switch on <b>Bluetooth</b> on the device. The program searches for “Pulsebit …”."))
+        lbl = QLabel(hint)
+        lbl.setWordWrap(True)
+        lay.addWidget(lbl)
+        self.log = QPlainTextEdit(readOnly=True)
+        lay.addWidget(self.log)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.buttons.rejected.connect(self._cancel)
+        lay.addWidget(self.buttons)
+
+        self.thread = QThread(self)
+        self.worker = ReadWorker(transport, known, set_clock)
+        self.worker.moveToThread(self.thread)
+        self.thread.started.connect(self.worker.run)
+        self.worker.progress.connect(self.log.appendPlainText)
+        self.worker.finished.connect(self._done)
+        self.worker.failed.connect(self._failed)
+        self.thread.start()
+
+    def _cancel(self) -> None:
+        self.worker.cancel()
+        self.log.appendPlainText(self.tr("Cancelling …"))
+
+    def _stop_thread(self) -> None:
+        self.thread.quit()
+        self.thread.wait(5000)
+
+    def _done(self, result) -> None:
+        self.result_data = result
+        self._stop_thread()
+        self.accept()
+
+    def _failed(self, msg: str) -> None:
+        self.error = msg
+        self._stop_thread()
+        self.reject()
+
+    def closeEvent(self, e) -> None:
+        if self.thread.isRunning():
+            self._cancel()
+            e.ignore()
+        else:
+            super().closeEvent(e)
+
+
+class ExportDialog(QDialog):
+    def __init__(self, parent, n_selected: int, n_shown: int, n_all: int, display_spec: FilterSpec):
+        super().__init__(parent)
+        self.setWindowTitle(self.tr("Export"))
+        self.display_spec = display_spec
+        lay = QVBoxLayout(self)
+        form = QFormLayout()
+        scope_box = QWidget()
+        sl = QVBoxLayout(scope_box)
+        sl.setContentsMargins(0, 0, 0, 0)
+        self.scope = QButtonGroup(self)
+        for i, (key, text, n) in enumerate((
+            ("selected", self.tr("Selected recordings (%1)"), n_selected),
+            ("shown", self.tr("All recordings in the list (%1)"), n_shown),
+            ("all", self.tr("Entire archive (%1)"), n_all),
+        )):
+            rb = QRadioButton(text.replace("%1", str(n)))
+            rb.setProperty("key", key)
+            rb.setEnabled(n > 0)
+            self.scope.addButton(rb, i)
+            sl.addWidget(rb)
+        (self.scope.button(0) if n_selected else self.scope.button(1) if n_shown else self.scope.button(2)).setChecked(True)
+        form.addRow(self.tr("Recordings:"), scope_box)
+
+        fmt_box = QWidget()
+        fl = QHBoxLayout(fmt_box)
+        fl.setContentsMargins(0, 0, 0, 0)
+        names = {"original": self.tr("Original files"), "csv": "CSV", "json": "JSON", "edf": "EDF+", "wfdb": "WFDB"}
+        self.fmt = {}
+        for f in FORMATS:
+            cb = QCheckBox(names[f])
+            cb.setChecked(True)
+            self.fmt[f] = cb
+            fl.addWidget(cb)
+        form.addRow(self.tr("Formats:"), fmt_box)
+
+        self.use_filter = QCheckBox(self.tr("Apply display filter (%1)").replace("%1", texts.filter_text(display_spec)))
+        self.use_filter.setEnabled(not display_spec.is_raw)
+        form.addRow(self.tr("Signal:"), self.use_filter)
+
+        dir_box = QWidget()
+        dl = QHBoxLayout(dir_box)
+        dl.setContentsMargins(0, 0, 0, 0)
+        self.target = QLineEdit(str(Path.home() / "Desktop" / f"ekg-export-{dt.datetime.now():%Y%m%d-%H%M%S}"))
+        browse = QPushButton(self.tr("Choose …"))
+        browse.clicked.connect(self._browse)
+        dl.addWidget(self.target, 1)
+        dl.addWidget(browse)
+        form.addRow(self.tr("Target folder:"), dir_box)
+        lay.addLayout(form)
+        note = QLabel(self.tr("Exports contain health data. Original files are never filtered."))
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def _browse(self) -> None:
+        d = QFileDialog.getExistingDirectory(self, self.tr("Target folder"), str(Path(self.target.text()).parent))
+        if d:
+            self.target.setText(str(Path(d) / Path(self.target.text()).name))
+
+    def scope_key(self) -> str:
+        return self.scope.checkedButton().property("key")
+
+    def formats(self) -> list[str]:
+        return [f for f, cb in self.fmt.items() if cb.isChecked()]
+
+    def spec(self) -> FilterSpec:
+        return self.display_spec if self.use_filter.isChecked() else FilterSpec()
+
+
+class PersonsDialog(QDialog):
+    """Personen anlegen und benennen (docs/07 R-PER-1)."""
+
+    def __init__(self, parent, archive: Archive):
+        super().__init__(parent)
+        self.archive = archive
+        self.setWindowTitle(self.tr("Persons"))
+        self.setMinimumSize(420, 300)
+        lay = QVBoxLayout(self)
+        intro = QLabel(self.tr("Device users A and B are created automatically. Give them names here, "
+                               "or keep the default names."))
+        intro.setWordWrap(True)
+        lay.addWidget(intro)
+        self.list = QListWidget()
+        self.list.itemDoubleClicked.connect(lambda _: self._rename())
+        lay.addWidget(self.list)
+        row = QHBoxLayout()
+        for text, fn in ((self.tr("Rename …"), self._rename), (self.tr("New person …"), self._new)):
+            b = QPushButton(text)
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch(1)
+        lay.addLayout(row)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        bb.rejected.connect(self.accept)
+        lay.addWidget(bb)
+        self._load()
+
+    def _load(self) -> None:
+        self.list.clear()
+        for p in self.archive.persons():
+            n = len(self.archive.recordings(person_id=p.person_id))
+            label = p.display_name or texts.person_default(p.default_label)
+            extra = f"  ({texts.user_label(p.default_label)})" if p.default_label and p.display_name else ""
+            count = self.tr("%n recording(s)", "", n)
+            it = QListWidgetItem(f"{label}{extra} – {count}")
+            it.setData(Qt.UserRole, p.person_id)
+            self.list.addItem(it)
+
+    def _rename(self) -> None:
+        it = self.list.currentItem()
+        if not it:
+            return
+        pid = it.data(Qt.UserRole)
+        p = next(x for x in self.archive.persons() if x.person_id == pid)
+        name, ok = QInputDialog.getText(self, self.tr("Rename"), self.tr("Name (empty = default name):"),
+                                        text=p.display_name or "")
+        if ok:
+            self.archive.rename_person(pid, name.strip() or None)
+            self._load()
+
+    def _new(self) -> None:
+        name, ok = QInputDialog.getText(self, self.tr("New person"), self.tr("Name:"))
+        if ok and name.strip():
+            self.archive.create_person(name.strip())
+            self._load()
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent, archive: Archive, settings: QSettings):
+        super().__init__(parent)
+        self.archive, self.settings = archive, settings
+        self.setWindowTitle(self.tr("Settings"))
+        form = QFormLayout(self)
+        self.backups = QSpinBox()
+        self.backups.setRange(0, 200)
+        self.backups.setValue(int(archive.setting("backup_keep", "10")))
+        self.backups.setSuffix(self.tr(" backups"))
+        form.addRow(self.tr("Database backups kept (one per start):"), self.backups)
+        self.lang = QComboBox()
+        for key, label in (("", self.tr("System language")), ("de", "Deutsch"), ("en", "English")):
+            self.lang.addItem(label, key)
+        self.lang.setCurrentIndex(max(0, self.lang.findData(settings.value("language", ""))))
+        form.addRow(self.tr("Language (after restart):"), self.lang)
+        form.addRow(self.tr("Archive folder:"), QLabel(str(archive.dir)))
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._save)
+        bb.rejected.connect(self.reject)
+        form.addRow(bb)
+
+    def _save(self) -> None:
+        self.archive.set_setting("backup_keep", str(self.backups.value()))
+        self.settings.setValue("language", self.lang.currentData())
+        self.accept()
+
+
+def show_about(parent) -> None:
+    what = QMessageBox.tr("Reads, archives and displays single-lead ECGs of a Checkme Plus device.")
+    lic = QMessageBox.tr("License: GNU General Public License v3.0 or later.")
+    QMessageBox.about(
+        parent, QMessageBox.tr("About %1").replace("%1", APP_NAME),
+        f"<h3>{APP_NAME} {__version__}</h3>"
+        f"<p><b>{texts.disclaimer()}</b></p>"
+        f"<p>{what}</p>"
+        f"<p><a href='{PROJECT_URL}'>{PROJECT_URL}</a></p>"
+        f"<p>{lic}</p>",
+    )

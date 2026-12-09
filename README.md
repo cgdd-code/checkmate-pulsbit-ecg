@@ -21,7 +21,10 @@ Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
 | Signalfilter (Hochpass, Median-Grundlinie, Tiefpass, Netzfilter, Glättung; Profile) | fertig, getestet |
 | Exporte (Original, CSV, JSON, EDF+, WFDB) | fertig, EDF+/WFDB mit pyedflib/wfdb gegengeprüft |
 | Kommandozeile | vorläufig |
-| Oberfläche, Visualisierung, Kalender, PDF-Berichte, Übersetzungen | offen |
+| Oberfläche (PySide6): Auslesen, Liste, Kalender, Personen/Zuordnung, EKG-Papier mit Filtern, Export | erste Fassung |
+| Übersetzungen Deutsch/Englisch (Qt `.ts`, erweiterbar, siehe [TRANSLATING.md](TRANSLATING.md)) | fertig |
+| Aufnahmedauer 30 s / 60 s / 5 min | unterstützt (60 s / 5 min noch ohne echte Aufnahme) |
+| PDF-Arztberichte, Analyse-Schnittstelle | offen |
 
 ## Installation (Entwicklung)
 
@@ -31,7 +34,16 @@ uv sync
 uv run pytest
 ```
 
-## Benutzung (vorläufig über die Kommandozeile)
+## Oberfläche starten
+
+```bash
+uv sync --extra gui
+uv run ekg-archiv-gui
+```
+
+Beim ersten Start muss der Hinweis „experimentell, kein Medizinprodukt“ bestätigt werden.
+
+## Kommandozeile
 
 ```bash
 uv run ekg-archiv read --usb          # am Gerät den USB-Modus einschalten

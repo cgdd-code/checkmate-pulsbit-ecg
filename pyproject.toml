@@ -15,10 +15,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6>=6.7", "pyqtgraph>=0.13"]
+gui = ["PySide6>=6.7"]
 
 [project.scripts]
 ekg-archiv = "ekg_archiv.cli:main"
+ekg-archiv-gui = "ekg_archiv.gui.app:main"
 
 [dependency-groups]
 dev = [

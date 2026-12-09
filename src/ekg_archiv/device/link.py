@@ -71,13 +71,21 @@ class UsbLink:
         return any(d["vendor_id"] == VID and d["product_id"] == PID for d in hid.enumerate())
 
     @classmethod
-    def open_when_ready(cls, wait_s: float = 120.0, poll_s: float = 1.5, progress: Progress = _noop) -> "UsbLink":
+    def open_when_ready(
+        cls,
+        wait_s: float = 120.0,
+        poll_s: float = 1.5,
+        progress: Progress = _noop,
+        cancelled: Callable[[], bool] = lambda: False,
+    ) -> "UsbLink":
         """Wartet, bis das Gerät im USB-Modus auf den Ping antwortet (genau ein erfolgreicher Ping)."""
         import hid
 
         deadline = time.monotonic() + wait_s
         progress("usb: warte auf Gerät im USB-Modus …")
         while time.monotonic() < deadline:
+            if cancelled():
+                raise InterruptedError("USB: abgebrochen")
             dev = None
             try:
                 dev = hid.device()

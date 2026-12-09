@@ -1,0 +1,355 @@
+"""Hauptfenster: Auswahl (Person, Kalender, Zeitraum), Aufnahmeliste, EKG-Papier mit Filtern, Aktionen."""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from PySide6.QtCore import QDate, QItemSelectionModel, QSettings, Qt
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import (
+    QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
+    QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
+    QTableView, QVBoxLayout, QWidget,
+)
+
+from .. import APP_NAME
+from ..archive import Archive
+from ..device import formats
+from ..dsp.filters import apply
+from ..export import export_recordings
+from . import texts
+from .dialogs import ExportDialog, PersonsDialog, ReadDialog, SettingsDialog, show_about
+from .models import RecordingModel
+from .views import DayCalendar, EcgPaperView, FilterBar
+
+ALL, UNASSIGNED = -1, -2
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, archive: Archive, settings: QSettings):
+        super().__init__()
+        self.archive = archive
+        self.settings = settings
+        self.setWindowTitle(f"{APP_NAME} – {texts.disclaimer()}")
+        self.resize(1400, 900)
+        self._build_actions()
+        self._build_ui()
+        self.refresh()
+
+    # ------------------------------------------------------------------ Aufbau
+
+    def _build_actions(self) -> None:
+        tb = self.addToolBar(self.tr("Main"))
+        tb.setMovable(False)
+        tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
+
+        def act(text, fn, shortcut=None):
+            a = QAction(text, self)
+            a.triggered.connect(fn)
+            if shortcut:
+                a.setShortcut(QKeySequence(shortcut))
+            tb.addAction(a)
+            return a
+
+        self.act_usb = act(self.tr("Read via USB"), lambda: self.read_device("usb"))
+        self.act_ble = act(self.tr("Read via Bluetooth"), lambda: self.read_device("ble"))
+        tb.addSeparator()
+        self.act_export = act(self.tr("Export …"), self.export, "Ctrl+E")
+        act(self.tr("Persons …"), self.edit_persons)
+        tb.addSeparator()
+        act(self.tr("Settings …"), self.edit_settings)
+        act(self.tr("About"), lambda: show_about(self))
+
+    def _build_ui(self) -> None:
+        # Auswahl links
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        sel = QGroupBox(self.tr("Selection"))
+        form = QFormLayout(sel)
+        self.person = QComboBox()
+        self.person.currentIndexChanged.connect(self.refresh_list)
+        form.addRow(self.tr("Person:"), self.person)
+        self.use_range = QCheckBox(self.tr("Period"))
+        self.date_from = QDateEdit(calendarPopup=True)
+        self.date_to = QDateEdit(calendarPopup=True)
+        for w in (self.date_from, self.date_to):
+            w.setDisplayFormat("yyyy-MM-dd")
+            w.setDate(QDate.currentDate())
+            w.dateChanged.connect(self.refresh_list)
+        self.use_range.toggled.connect(self.refresh_list)
+        rng = QWidget()
+        rl = QHBoxLayout(rng)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.addWidget(self.date_from)
+        rl.addWidget(QLabel("–"))
+        rl.addWidget(self.date_to)
+        form.addRow(self.use_range, rng)
+        ll.addWidget(sel)
+        cal_box = QGroupBox(self.tr("Calendar (click days to select)"))
+        cl = QVBoxLayout(cal_box)
+        self.calendar = DayCalendar()
+        self.calendar.days_changed.connect(self.refresh_list)
+        cl.addWidget(self.calendar)
+        self.days_label = QLabel()
+        self.days_label.setWordWrap(True)
+        cl.addWidget(self.days_label)
+        clear = QPushButton(self.tr("Clear day selection"))
+        clear.clicked.connect(self.calendar.clear_days)
+        cl.addWidget(clear)
+        ll.addWidget(cal_box)
+        ll.addStretch(1)
+
+        # Liste
+        self.model = RecordingModel(self)
+        self.table = QTableView()
+        self.table.setModel(self.model)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.table.verticalHeader().setVisible(False)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._context_menu)
+        self.table.selectionModel().selectionChanged.connect(self.show_current)
+        self.count_label = QLabel()
+
+        # EKG-Ansicht
+        self.filters = FilterBar()
+        self.filters.changed.connect(self.show_current)
+        self.zoom = QSlider(Qt.Horizontal)
+        self.zoom.setRange(50, 300)
+        self.zoom.setValue(100)
+        self.zoom.setMaximumWidth(160)
+        self.zoom.valueChanged.connect(lambda v: self.paper.set_zoom(v / 100))
+        self.paper = EcgPaperView()
+        scroll = QScrollArea()
+        scroll.setWidget(self.paper)
+        scroll.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.info = QLabel()
+        self.info.setWordWrap(True)
+        self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+
+        top = QWidget()
+        tl = QVBoxLayout(top)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.addWidget(self.table)
+        tl.addWidget(self.count_label)
+        bottom = QWidget()
+        bl = QVBoxLayout(bottom)
+        bl.setContentsMargins(0, 0, 0, 0)
+        fl = QHBoxLayout()
+        fl.addWidget(self.filters, 1)
+        fl.addWidget(QLabel(self.tr("Zoom")))
+        fl.addWidget(self.zoom)
+        bl.addLayout(fl)
+        bl.addWidget(self.info)
+        bl.addWidget(scroll, 1)
+        right = QSplitter(Qt.Vertical)
+        right.addWidget(top)
+        right.addWidget(bottom)
+        right.setSizes([300, 600])
+        main = QSplitter(Qt.Horizontal)
+        main.addWidget(left)
+        main.addWidget(right)
+        main.setSizes([320, 1080])
+        self.setCentralWidget(main)
+        self.statusBar().addPermanentWidget(QLabel(f"<b>{texts.disclaimer()}</b>"))
+
+    # ------------------------------------------------------------------ Daten
+
+    def person_labels(self) -> dict[int, str]:
+        return {p.person_id: p.display_name or texts.person_default(p.default_label) for p in self.archive.persons()}
+
+    def refresh(self) -> None:
+        current = self.person.currentData()
+        self.person.blockSignals(True)
+        self.person.clear()
+        self.person.addItem(self.tr("All"), ALL)
+        for pid, label in self.person_labels().items():
+            self.person.addItem(label, pid)
+        self.person.addItem(self.tr("(not assigned)"), UNASSIGNED)
+        self.person.setCurrentIndex(max(0, self.person.findData(current)))
+        self.person.blockSignals(False)
+        days = self.archive.recording_days()
+        self.calendar.set_recording_days(days)
+        if days and not self.use_range.isChecked():
+            first, last = min(days), max(days)
+            for w, d in ((self.date_from, first), (self.date_to, last)):
+                w.blockSignals(True)
+                w.setDate(QDate(d.year, d.month, d.day))
+                w.blockSignals(False)
+            self.calendar.setSelectedDate(QDate(last.year, last.month, last.day))
+        self.refresh_list()
+
+    def query_kwargs(self) -> dict:
+        kw: dict = {}
+        pid = self.person.currentData()
+        if pid == UNASSIGNED:
+            kw["unassigned"] = True
+        elif pid not in (None, ALL):
+            kw["person_id"] = pid
+        if self.use_range.isChecked():
+            kw["date_from"] = self.date_from.date().toPython()
+            kw["date_to"] = self.date_to.date().toPython()
+        if self.calendar.selected_days:
+            kw["days"] = sorted(self.calendar.selected_days)
+        return kw
+
+    def refresh_list(self) -> None:
+        selected = set(self.selected_uuids())
+        rows = self.archive.recordings(**self.query_kwargs())
+        self.model.set_rows(rows, self.person_labels())
+        days = sorted(self.calendar.selected_days)
+        self.days_label.setText(", ".join(d.isoformat() for d in days) if days else self.tr("No days selected"))
+        self.count_label.setText(self.tr("%1 of %2 recordings").replace("%1", str(len(rows))).replace(
+            "%2", str(len(self.archive.recordings()))))
+        sm = self.table.selectionModel()
+        for i, r in enumerate(self.model.rows):
+            if r["record_uuid"] in selected:
+                sm.select(self.model.index(i, 0),
+                          QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows)
+        if not sm.hasSelection() and self.model.rows:
+            self.table.selectRow(len(self.model.rows) - 1)
+        self.show_current()
+
+    def selected_uuids(self) -> list[str]:
+        if not self.table.selectionModel():
+            return []
+        rows = sorted({i.row() for i in self.table.selectionModel().selectedRows()})
+        return [self.model.uuid_at(r) for r in rows if r < len(self.model.rows)]
+
+    def show_current(self) -> None:
+        idx = self.table.currentIndex()
+        sel = self.table.selectionModel().selectedRows()
+        row = idx.row() if idx.isValid() and any(s.row() == idx.row() for s in sel) else (sel[0].row() if sel else -1)
+        if row < 0 or row >= len(self.model.rows):
+            self.paper.set_signal(None)
+            self.info.setText(self.tr("No recording selected."))
+            return
+        r = self.model.rows[row]
+        ecg = self.archive.ecg(r["record_uuid"])
+        spec = self.filters.spec()
+        self.paper.set_signal(apply(ecg.millivolts, ecg.sample_rate_hz, spec), ecg.sample_rate_hz)
+        mode = ecg.measure_mode
+        diag = ", ".join(texts.diagnosis_text(f) for f in ecg.diagnosis.flags)
+        warn = ecg.plausibility_warnings()
+        t_user, t_dev = self.tr("device user"), self.tr("Device")
+        t_find, t_filter = self.tr("Device finding (automatic, not a diagnosis)"), self.tr("Filter")
+        parts = [
+            f"<b>{self.model.data(self.model.index(row, 0))}</b> · {self.model.data(self.model.index(row, 2))} · "
+            f"{t_user}: {texts.user_label(formats.USER_SLOT_NAMES.get(r['device_user_slot']))}",
+            f"{mode.lead}, {texts.electrodes_text(mode.electrodes)} ({texts.placement_text(mode.placement)}) · "
+            f"{ecg.duration_s:.1f} s",
+            (f"{t_dev}: HR {ecg.hr}/min · QRS {ecg.qrs_ms} ms · QT {ecg.qt_ms} ms · QTc {ecg.qtc_ms} ms · "
+             f"ST {ecg.st_mv:+.2f} mV · PVCs {ecg.pvcs}" if not ecg.diagnosis.poor_signal else ""),
+            f"{t_find}: <b>{diag}</b>",
+            f"{t_filter}: {texts.filter_text(spec)} · 25 mm/s · 10 mm/mV",
+        ]
+        if warn:
+            parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")
+        self.info.setText("<br>".join(p for p in parts if p))
+
+    # ------------------------------------------------------------------ Aktionen
+
+    def read_device(self, transport: str) -> None:
+        set_clock = False
+        if transport == "ble":
+            ans = QMessageBox.question(
+                self, self.tr("Device clock"),
+                self.tr("Also set the device clock to this computer's time?\n\n"
+                        "This is the only command that writes to the device."),
+                QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.No)
+            if ans == QMessageBox.Cancel:
+                return
+            set_clock = ans == QMessageBox.Yes
+        known = {}
+        for d in self.archive.db.execute("SELECT serial FROM device"):
+            known[d[0]] = self.archive.known_record_names(d[0])
+        dlg = ReadDialog(self, transport, known, set_clock)
+        dlg.exec()
+        if dlg.result_data is None:
+            if dlg.error and dlg.error != "cancelled":
+                QMessageBox.warning(self, self.tr("Read device"), self.tr("Reading failed:") + "\n" + dlg.error)
+            return
+        res = dlg.result_data
+        rep = self.archive.import_download(res)
+        lines = [
+            self.tr("New recordings: %1").replace("%1", str(len(rep.added))),
+            self.tr("Already in archive: %1").replace("%1", str(len(res.skipped))),
+        ]
+        if res.missing:
+            lines.append(self.tr("Not retrievable: %1").replace("%1", ", ".join(res.missing)))
+        if rep.conflicts:
+            lines.append(self.tr("Conflicts (same recording, different content – nothing overwritten): %1")
+                         .replace("%1", ", ".join(rep.conflicts)))
+        for name, err in rep.errors.items():
+            lines.append(f"{name}: {err}")
+        for name, ws in rep.warnings.items():
+            lines.append(f"{name}: " + "; ".join(texts.warning_text(w) for w in ws))
+        if len(res.records) >= formats.DEVICE_CAPACITY - 10:
+            lines.append(self.tr("Device memory: %1 of %2 recordings used.").replace("%1", str(len(res.records)))
+                         .replace("%2", str(formats.DEVICE_CAPACITY)))
+        if any(r.user_slot == 0 for r in res.records if r.record_name in res.files):
+            lines.append(self.tr("Recordings from single-user mode are not assigned to a person yet. "
+                                 "Select them and use the context menu to assign them."))
+        self.refresh()
+        QMessageBox.information(self, self.tr("Read device"), "\n".join(lines))
+
+    def export(self) -> None:
+        sel = self.selected_uuids()
+        shown = [r["record_uuid"] for r in self.model.rows]
+        all_ = [r["record_uuid"] for r in self.archive.recordings()]
+        dlg = ExportDialog(self, len(sel), len(shown), len(all_), self.filters.spec())
+        if not dlg.exec():
+            return
+        uuids = {"selected": sel, "shown": shown, "all": all_}[dlg.scope_key()]
+        fmts = dlg.formats()
+        if not fmts:
+            return
+        try:
+            res = export_recordings(self.archive, uuids, dlg.target.text(), fmts, dlg.spec())
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, self.tr("Export"), str(e))
+            return
+        QMessageBox.information(self, self.tr("Export"), self.tr("%1 recordings exported to\n%2")
+                                .replace("%1", str(res.count)).replace("%2", str(res.directory)))
+
+    def _context_menu(self, pos) -> None:
+        uuids = self.selected_uuids()
+        if not uuids:
+            return
+        menu = QMenu(self)
+        assign = menu.addMenu(self.tr("Assign %n recording(s) to", "", len(uuids)))
+        for pid, label in self.person_labels().items():
+            assign.addAction(label, lambda pid=pid: self.assign(uuids, pid))
+        assign.addSeparator()
+        assign.addAction(self.tr("(not assigned)"), lambda: self.assign(uuids, None))
+        if len(uuids) == 1:
+            menu.addAction(self.tr("Assignment history …"), lambda: self.show_history(uuids[0]))
+        menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def assign(self, uuids: list[str], person_id: int | None) -> None:
+        note, ok = QInputDialog.getText(self, self.tr("Assign"), self.tr("Reason (optional):"))
+        if not ok:
+            return
+        self.archive.assign(uuids, person_id, note=note.strip() or None)
+        self.refresh_list()
+
+    def show_history(self, uuid: str) -> None:
+        labels = self.person_labels()
+        src = {"device": self.tr("device"), "manual": self.tr("manual")}
+        lines = []
+        for h in self.archive.history(uuid):
+            when = dt.datetime.fromisoformat(h["changed_at"]).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            old = labels.get(h["old_person_id"], "–")
+            new = labels.get(h["new_person_id"], "–")
+            lines.append(f"{when}  [{src.get(h['source'], h['source'])}]  {old} → {new}"
+                         + (f"  – {h['note']}" if h["note"] else ""))
+        QMessageBox.information(self, self.tr("Assignment history"), "\n".join(lines))
+
+    def edit_persons(self) -> None:
+        PersonsDialog(self, self.archive).exec()
+        self.refresh()
+
+    def edit_settings(self) -> None:
+        SettingsDialog(self, self.archive, self.settings).exec()

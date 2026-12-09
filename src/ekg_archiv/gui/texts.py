@@ -1,0 +1,90 @@
+"""Übersetzbare Fachtexte (Gerätebefund, Messart). Wörtliche Strings, damit pyside6-lupdate sie findet."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QCoreApplication, QLocale
+
+
+
+def diagnosis_text(flag: str) -> str:
+    return {
+        "regular": QCoreApplication.translate("Texts", "Regular ECG rhythm"),
+        "poor_signal": QCoreApplication.translate("Texts", "Unable to analyze (poor signal)"),
+        "fast_hr": QCoreApplication.translate("Texts", "Fast heart rate"),
+        "slow_hr": QCoreApplication.translate("Texts", "Slow heart rate"),
+        "irregular": QCoreApplication.translate("Texts", "Irregular ECG rhythm"),
+        "pvcs": QCoreApplication.translate("Texts", "Possible ventricular premature beats"),
+        "heart_pause": QCoreApplication.translate("Texts", "Possible heart pause"),
+        "afib": QCoreApplication.translate("Texts", "Possible atrial fibrillation"),
+        "wide_qrs": QCoreApplication.translate("Texts", "Wide QRS duration"),
+        "prolonged_qtc": QCoreApplication.translate("Texts", "QTc is prolonged"),
+        "short_qtc": QCoreApplication.translate("Texts", "QTc is short"),
+        "st_elevation": QCoreApplication.translate("Texts", "ST segment elevation"),
+        "st_depression": QCoreApplication.translate("Texts", "ST segment depression"),
+    }.get(flag, flag)
+
+
+def electrodes_text(key: str) -> str:
+    return {
+        "internal": QCoreApplication.translate("Texts", "built-in electrodes"),
+        "cable": QCoreApplication.translate("Texts", "cable electrodes"),
+    }.get(key, QCoreApplication.translate("Texts", "unknown"))
+
+
+def placement_text(key: str) -> str:
+    return {
+        "hand-hand": QCoreApplication.translate("Texts", "left palm – right thumb"),
+        "left knee + right thumb": QCoreApplication.translate("Texts", "left knee – right thumb"),
+        "abdomen + right thumb": QCoreApplication.translate("Texts", "abdomen – right thumb"),
+        "below left chest + right thumb": QCoreApplication.translate("Texts", "below left chest – right thumb"),
+        "both wrists": QCoreApplication.translate("Texts", "both wrists"),
+        "chest": QCoreApplication.translate("Texts", "chest"),
+    }.get(key, key)
+
+
+def warning_text(code: str) -> str:
+    kind, _, detail = code.partition(":")
+    if kind == "unusual_duration":
+        return QCoreApplication.translate("Texts", "Unusual recording length (%1)").replace("%1", detail)
+    if kind == "duration_mismatch":
+        return QCoreApplication.translate("Texts", "Sample count does not match the stated duration (%1)").replace(
+            "%1", detail.replace("_", " "))
+    if kind == "long_recording_without_cable":
+        return QCoreApplication.translate("Texts", "5-minute recording without cable electrodes (%1)").replace(
+            "%1", detail.replace("_", " "))
+    return code
+
+
+def user_label(slot_label: str | None) -> str:
+    if slot_label is None:
+        return QCoreApplication.translate("Texts", "single-user mode")
+    return QCoreApplication.translate("Texts", "User %1").replace("%1", slot_label)
+
+
+def person_default(label: str | None) -> str:
+    return QCoreApplication.translate("Texts", "User %1").replace("%1", label or "?")
+
+
+def disclaimer() -> str:
+    """Hinweistext in der aktiven Sprache (Englisch = DISCLAIMER_EN, Deutsch = DISCLAIMER_DE über die Übersetzung)."""
+    return QCoreApplication.translate("Texts", "Experimental software – not a medical device – not a medical diagnosis.")
+
+
+def filter_text(spec) -> str:
+    """Kurze, übersetzte Filterbeschreibung für Oberfläche und Bericht."""
+    if spec.is_raw:
+        return QCoreApplication.translate("Texts", "raw (unfiltered)")
+    loc = QLocale()
+    hz = lambda v: f"{loc.toString(float(v), 'g', 3)} Hz"  # noqa: E731
+    parts = []
+    if spec.median_baseline:
+        parts.append(QCoreApplication.translate("Texts", "median baseline"))
+    if spec.highpass_hz:
+        parts.append(QCoreApplication.translate("Texts", "high-pass %1").replace("%1", hz(spec.highpass_hz)))
+    if spec.lowpass_hz:
+        parts.append(QCoreApplication.translate("Texts", "low-pass %1").replace("%1", hz(spec.lowpass_hz)))
+    if spec.notch_hz:
+        parts.append(QCoreApplication.translate("Texts", "mains filter %1").replace("%1", hz(spec.notch_hz)))
+    if spec.smooth_samples > 1:
+        parts.append(QCoreApplication.translate("Texts", "smoothing %1 samples").replace("%1", str(spec.smooth_samples)))
+    return ", ".join(parts) + " · " + QCoreApplication.translate("Texts", "zero-phase")

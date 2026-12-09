@@ -232,6 +232,91 @@ class PersonsDialog(QDialog):
             self._load()
 
 
+class ReportDialog(QDialog):
+    """Berichtsvariante, Aufnahmen, Filter und Ziel-PDF wählen (docs/07 §3)."""
+
+    def __init__(self, parent, n_selected: int, n_shown: int, n_all: int, display_spec: FilterSpec):
+        super().__init__(parent)
+        self.setWindowTitle(self.tr("Doctor's report (PDF)"))
+        self.display_spec = display_spec
+        lay = QVBoxLayout(self)
+        form = QFormLayout()
+        var_box = QWidget()
+        vl = QVBoxLayout(var_box)
+        vl.setContentsMargins(0, 0, 0, 0)
+        self.variant = QButtonGroup(self)
+        for i, (key, text) in enumerate((
+            ("detailed", self.tr("Detailed: header and complete curve for each recording")),
+            ("compact", self.tr("Compact: one line and the first 10 s per recording")),
+            ("trend", self.tr("Trend: table of the device measurements")),
+        )):
+            rb = QRadioButton(text)
+            rb.setProperty("key", key)
+            self.variant.addButton(rb, i)
+            vl.addWidget(rb)
+        self.variant.button(0).setChecked(True)
+        self.add_trend = QCheckBox(self.tr("Append trend table"))
+        vl.addWidget(self.add_trend)
+        form.addRow(self.tr("Variant:"), var_box)
+
+        scope_box = QWidget()
+        sl = QVBoxLayout(scope_box)
+        sl.setContentsMargins(0, 0, 0, 0)
+        self.scope = QButtonGroup(self)
+        for i, (key, text, n) in enumerate((
+            ("selected", self.tr("Selected recordings (%1)"), n_selected),
+            ("shown", self.tr("All recordings in the list (%1)"), n_shown),
+            ("all", self.tr("Entire archive (%1)"), n_all),
+        )):
+            rb = QRadioButton(text.replace("%1", str(n)))
+            rb.setProperty("key", key)
+            rb.setEnabled(n > 0)
+            self.scope.addButton(rb, i)
+            sl.addWidget(rb)
+        (self.scope.button(0) if n_selected else self.scope.button(1) if n_shown else self.scope.button(2)).setChecked(True)
+        form.addRow(self.tr("Recordings:"), scope_box)
+
+        self.use_filter = QCheckBox(self.tr("Apply display filter (%1)").replace("%1", texts.filter_text(display_spec)))
+        self.use_filter.setEnabled(not display_spec.is_raw)
+        form.addRow(self.tr("Signal:"), self.use_filter)
+
+        file_box = QWidget()
+        fl = QHBoxLayout(file_box)
+        fl.setContentsMargins(0, 0, 0, 0)
+        self.target = QLineEdit(str(Path.home() / "Desktop" / f"ekg-bericht-{dt.datetime.now():%Y%m%d-%H%M%S}.pdf"))
+        browse = QPushButton(self.tr("Choose …"))
+        browse.clicked.connect(self._browse)
+        fl.addWidget(self.target, 1)
+        fl.addWidget(browse)
+        form.addRow(self.tr("PDF file:"), file_box)
+        self.open_after = QCheckBox(self.tr("Open after creating"))
+        self.open_after.setChecked(True)
+        form.addRow("", self.open_after)
+        lay.addLayout(form)
+        note = QLabel(self.tr("Every page carries the notice that this is experimental software and not a medical "
+                              "device. Device findings are automatic and not a diagnosis."))
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def _browse(self) -> None:
+        f, _ = QFileDialog.getSaveFileName(self, self.tr("PDF file"), self.target.text(), "PDF (*.pdf)")
+        if f:
+            self.target.setText(f if f.lower().endswith(".pdf") else f + ".pdf")
+
+    def variant_key(self) -> str:
+        return self.variant.checkedButton().property("key")
+
+    def scope_key(self) -> str:
+        return self.scope.checkedButton().property("key")
+
+    def spec(self) -> FilterSpec:
+        return self.display_spec if self.use_filter.isChecked() else FilterSpec()
+
+
 class SettingsDialog(QDialog):
     def __init__(self, parent, archive: Archive, settings: QSettings):
         super().__init__(parent)

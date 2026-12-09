@@ -120,15 +120,12 @@ def _assign(archive: Archive, args) -> int:
     return 0
 
 
-def _export(archive: Archive, args) -> int:
+def _select(archive: Archive, args) -> list | None:
     import datetime as dt
-
-    from .dsp.filters import PROFILES
-    from .export import FORMATS, export_recordings
 
     if not (args.all or args.uuids or args.date_from or args.date_to or args.day or args.person is not None):
         _p("Auswahl fehlt: --all, --from/--to, --day, --person oder record_uuids angeben.")
-        return 2
+        return None
     rows = archive.recordings(
         person_id=args.person,
         date_from=dt.date.fromisoformat(args.date_from) if args.date_from else None,
@@ -138,7 +135,48 @@ def _export(archive: Archive, args) -> int:
     )
     if not rows:
         _p("Keine passenden Aufnahmen.")
-        return 1
+        return None
+    return rows
+
+
+def _add_selection(sp) -> None:
+    sp.add_argument("--filter", default="raw", choices=["raw", "monitor", "diagnostic"])
+    sp.add_argument("--all", action="store_true", help="alle Aufnahmen")
+    sp.add_argument("--person", type=int, help="nur diese person_id")
+    sp.add_argument("--from", dest="date_from", help="ab Datum JJJJ-MM-TT")
+    sp.add_argument("--to", dest="date_to", help="bis Datum JJJJ-MM-TT (einschließlich)")
+    sp.add_argument("--day", action="append", default=[], help="einzelner Tag JJJJ-MM-TT (mehrfach möglich)")
+    sp.add_argument("uuids", nargs="*")
+
+
+def _report(archive: Archive, args) -> int:
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtGui import QGuiApplication
+
+    from .dsp.filters import PROFILES
+    from .gui.app import install_translators
+    from .gui.report import create_report
+
+    rows = _select(archive, args)
+    if rows is None:
+        return 2
+    app = QGuiApplication.instance() or QGuiApplication([])
+    install_translators(app, args.lang)
+    path = create_report(archive, [r["record_uuid"] for r in rows], Path(args.out), args.variant,
+                         PROFILES[args.filter], add_trend=args.trend)
+    print(f"Bericht ({args.variant}, {len(rows)} Aufnahmen) geschrieben: {path}")
+    return 0
+
+
+def _export(archive: Archive, args) -> int:
+    from .dsp.filters import PROFILES
+    from .export import FORMATS, export_recordings
+
+    rows = _select(archive, args)
+    if rows is None:
+        return 2
     fmts = FORMATS if args.format == ["all"] else args.format
     res = export_recordings(archive, [r["record_uuid"] for r in rows], Path(args.out), fmts, PROFILES[args.filter])
     print(f"{res.count} Aufnahmen exportiert nach {res.directory} ({len(res.files)} Dateien, Filter: {args.filter})")
@@ -188,13 +226,13 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--out", required=True, help="Zielordner")
     x.add_argument("--format", nargs="+", default=["all"],
                    choices=["all", "original", "csv", "json", "edf", "wfdb"])
-    x.add_argument("--filter", default="raw", choices=["raw", "monitor", "diagnostic"])
-    x.add_argument("--all", action="store_true", help="alle Aufnahmen")
-    x.add_argument("--person", type=int, help="nur diese person_id")
-    x.add_argument("--from", dest="date_from", help="ab Datum JJJJ-MM-TT")
-    x.add_argument("--to", dest="date_to", help="bis Datum JJJJ-MM-TT (einschließlich)")
-    x.add_argument("--day", action="append", default=[], help="einzelner Tag JJJJ-MM-TT (mehrfach möglich)")
-    x.add_argument("uuids", nargs="*")
+    _add_selection(x)
+    rp_ = sub.add_parser("report", help="PDF-Bericht erzeugen (ausführlich, kompakt, Verlauf)")
+    rp_.add_argument("--out", required=True, help="PDF-Datei")
+    rp_.add_argument("--variant", default="detailed", choices=["detailed", "compact", "trend"])
+    rp_.add_argument("--trend", action="store_true", help="Verlaufstabelle anhängen")
+    rp_.add_argument("--lang", default="de", help="Sprache des Berichts (de, en, …)")
+    _add_selection(rp_)
     b = sub.add_parser("set-backups", help="Anzahl der Backups beim Start")
     b.add_argument("count", type=int)
 
@@ -215,6 +253,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "assign":
             return _assign(archive, args)
+        if args.cmd == "report":
+            return _report(archive, args)
         if args.cmd == "export":
             return _export(archive, args)
         if args.cmd == "history":

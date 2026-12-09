@@ -149,117 +149,122 @@
     </message>
     <message>
         <location filename="../gui/main_window.py" line="57" />
+        <source>Report (PDF) …</source>
+        <translation>Bericht (PDF) …</translation>
+    </message>
+    <message>
+        <location filename="../gui/main_window.py" line="58" />
         <source>Export …</source>
         <translation>Exportieren …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="58" />
+        <location filename="../gui/main_window.py" line="59" />
         <source>Persons …</source>
         <translation>Personen …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="60" />
+        <location filename="../gui/main_window.py" line="61" />
         <source>Settings …</source>
         <translation>Einstellungen …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="61" />
+        <location filename="../gui/main_window.py" line="62" />
         <source>About</source>
         <translation>Über</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="67" />
+        <location filename="../gui/main_window.py" line="68" />
         <source>Selection</source>
         <translation>Auswahl</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="71" />
+        <location filename="../gui/main_window.py" line="72" />
         <source>Person:</source>
         <translation>Person:</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="72" />
+        <location filename="../gui/main_window.py" line="73" />
         <source>Period</source>
         <translation>Zeitraum</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="88" />
+        <location filename="../gui/main_window.py" line="89" />
         <source>Calendar (click days to select)</source>
         <translation>Kalender (Tage anklicken zum Auswählen)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="96" />
+        <location filename="../gui/main_window.py" line="97" />
         <source>Clear day selection</source>
         <translation>Tagesauswahl aufheben</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="125" />
+        <location filename="../gui/main_window.py" line="126" />
         <source>Fit to window width</source>
         <translation>An Fensterbreite anpassen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="149" />
+        <location filename="../gui/main_window.py" line="150" />
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="190" />
+        <location filename="../gui/main_window.py" line="191" />
         <source>All</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="193" />
-        <location filename="../gui/main_window.py" line="350" />
+        <location filename="../gui/main_window.py" line="194" />
+        <location filename="../gui/main_window.py" line="375" />
         <source>(not assigned)</source>
         <translation>(nicht zugeordnet)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="226" />
+        <location filename="../gui/main_window.py" line="227" />
         <source>No days selected</source>
         <translation>Keine Tage ausgewählt</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="227" />
+        <location filename="../gui/main_window.py" line="228" />
         <source>%1 of %2 recordings</source>
         <translation>%1 von %2 Aufnahmen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="250" />
+        <location filename="../gui/main_window.py" line="251" />
         <source>No recording selected.</source>
         <translation>Keine Aufnahme ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="259" />
+        <location filename="../gui/main_window.py" line="260" />
         <source>device user</source>
         <translation>Gerätebenutzer</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="259" />
+        <location filename="../gui/main_window.py" line="260" />
         <source>Device</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="260" />
+        <location filename="../gui/main_window.py" line="261" />
         <source>Device finding (automatic, not a diagnosis)</source>
         <translation>Gerätebefund (automatisch, keine Diagnose)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="260" />
+        <location filename="../gui/main_window.py" line="261" />
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="261" />
+        <location filename="../gui/main_window.py" line="262" />
         <source>paper 25 mm/s · 10 mm/mV, scaled on screen</source>
         <translation>Papier 25 mm/s · 10 mm/mV, am Bildschirm skaliert</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="282" />
+        <location filename="../gui/main_window.py" line="283" />
         <source>Device clock</source>
         <translation>Geräteuhr</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="283" />
+        <location filename="../gui/main_window.py" line="284" />
         <source>Also set the device clock to this computer's time?
 
 This is the only command that writes to the device.</source>
@@ -268,91 +273,104 @@ This is the only command that writes to the device.</source>
 Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="296" />
-        <location filename="../gui/main_window.py" line="320" />
+        <location filename="../gui/main_window.py" line="297" />
+        <location filename="../gui/main_window.py" line="321" />
         <source>Read device</source>
         <translation>Gerät auslesen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="296" />
+        <location filename="../gui/main_window.py" line="297" />
         <source>Reading failed:</source>
         <translation>Auslesen fehlgeschlagen:</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="301" />
+        <location filename="../gui/main_window.py" line="302" />
         <source>New recordings: %1</source>
         <translation>Neue Aufnahmen: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="302" />
+        <location filename="../gui/main_window.py" line="303" />
         <source>Already in archive: %1</source>
         <translation>Bereits im Archiv: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="305" />
+        <location filename="../gui/main_window.py" line="306" />
         <source>Not retrievable: %1</source>
         <translation>Nicht abrufbar: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="307" />
+        <location filename="../gui/main_window.py" line="308" />
         <source>Conflicts (same recording, different content – nothing overwritten): %1</source>
         <translation>Konflikte (gleiche Aufnahme, anderer Inhalt – nichts überschrieben): %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="314" />
+        <location filename="../gui/main_window.py" line="315" />
         <source>Device memory: %1 of %2 recordings used.</source>
         <translation>Gerätespeicher: %1 von %2 Aufnahmen belegt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="317" />
+        <location filename="../gui/main_window.py" line="318" />
         <source>Recordings from single-user mode are not assigned to a person yet. Select them and use the context menu to assign them.</source>
         <translation>Aufnahmen aus dem Ein-Benutzer-Betrieb sind noch keiner Person zugeordnet. Markieren Sie sie und ordnen Sie sie über das Kontextmenü zu.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="336" />
-        <location filename="../gui/main_window.py" line="338" />
+        <location filename="../gui/main_window.py" line="340" />
+        <location filename="../gui/main_window.py" line="345" />
+        <source>Report</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <location filename="../gui/main_window.py" line="345" />
+        <source>Report saved:
+%1</source>
+        <translation>Bericht gespeichert:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../gui/main_window.py" line="361" />
+        <location filename="../gui/main_window.py" line="363" />
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="338" />
+        <location filename="../gui/main_window.py" line="363" />
         <source>%1 recordings exported to
 %2</source>
         <translation>%1 Aufnahmen exportiert nach
 %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../gui/main_window.py" line="346" />
+        <location filename="../gui/main_window.py" line="371" />
         <source>Assign %n recording(s) to</source>
         <translation><numerusform>%n Aufnahme zuordnen zu</numerusform><numerusform>%n Aufnahmen zuordnen zu</numerusform></translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="352" />
+        <location filename="../gui/main_window.py" line="377" />
         <source>Assignment history …</source>
         <translation>Zuordnungshistorie …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="356" />
+        <location filename="../gui/main_window.py" line="381" />
         <source>Assign</source>
         <translation>Zuordnen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="356" />
+        <location filename="../gui/main_window.py" line="381" />
         <source>Reason (optional):</source>
         <translation>Begründung (optional):</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="364" />
+        <location filename="../gui/main_window.py" line="389" />
         <source>device</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="364" />
+        <location filename="../gui/main_window.py" line="389" />
         <source>manual</source>
         <translation>manuell</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="372" />
+        <location filename="../gui/main_window.py" line="397" />
         <source>Assignment history</source>
         <translation>Zuordnungshistorie</translation>
     </message>
@@ -423,17 +441,17 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
         <translation>Beenden</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="264" />
+        <location filename="../gui/dialogs.py" line="349" />
         <source>Reads, archives and displays single-lead ECGs of a Checkme Plus device.</source>
         <translation>Liest, archiviert und zeigt Einkanal-EKGs eines Checkme-Plus-Geräts.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="265" />
+        <location filename="../gui/dialogs.py" line="350" />
         <source>License: GNU General Public License v3.0 or later.</source>
         <translation>Lizenz: GNU General Public License v3.0 oder neuer.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="267" />
+        <location filename="../gui/dialogs.py" line="352" />
         <source>About %1</source>
         <translation>Über %1</translation>
     </message>
@@ -510,34 +528,268 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
     </message>
 </context>
 <context>
+    <name>Report</name>
+    <message>
+        <location filename="../gui/report.py" line="39" />
+        <location filename="../gui/report.py" line="170" />
+        <source>Device</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="40" />
+        <location filename="../gui/report.py" line="253" />
+        <source>HR</source>
+        <translation>HF</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="41" />
+        <location filename="../gui/report.py" line="164" />
+        <location filename="../gui/report.py" line="252" />
+        <source>Person</source>
+        <translation>Person</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="42" />
+        <location filename="../gui/report.py" line="171" />
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="43" />
+        <source>device local time</source>
+        <translation>Geräte-Ortszeit</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="44" />
+        <source>device user</source>
+        <translation>Gerätebenutzer</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="112" />
+        <source>Page %1</source>
+        <translation>Seite %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="135" />
+        <source>no measurements (poor signal)</source>
+        <translation>keine Messwerte (schlechtes Signal)</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="151" />
+        <source>Checkme Plus · SN %1 · firmware %2</source>
+        <translation>Checkme Plus · SN %1 · Firmware %2</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="157" />
+        <location filename="../gui/report.py" line="213" />
+        <source>Created: %1</source>
+        <translation>Erstellt: %1</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="162" />
+        <source>Recorded</source>
+        <translation>Aufgezeichnet</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="163" />
+        <location filename="../gui/report.py" line="252" />
+        <source>Duration</source>
+        <translation>Dauer</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="165" />
+        <location filename="../gui/report.py" line="252" />
+        <source>Lead</source>
+        <translation>Ableitung</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="166" />
+        <source>Device measurements</source>
+        <translation>Messwerte des Geräts</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="167" />
+        <location filename="../gui/report.py" line="183" />
+        <source>Device finding (automatic, not a diagnosis)</source>
+        <translation>Gerätebefund (automatisch, keine Diagnose)</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="168" />
+        <source>Notes</source>
+        <translation>Hinweise</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="172" />
+        <source>Program</source>
+        <translation>Programm</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="173" />
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="196" />
+        <location filename="../gui/report.py" line="309" />
+        <source>ECG report</source>
+        <translation>EKG-Bericht</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="206" />
+        <source>%1 – %2 (continued)</source>
+        <translation>%1 – %2 (Fortsetzung)</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="221" />
+        <source>%1 recordings from %2 to %3</source>
+        <translation>%1 Aufnahmen vom %2 bis %3</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="234" />
+        <location filename="../gui/report.py" line="309" />
+        <source>ECG overview</source>
+        <translation>EKG-Übersicht</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="251" />
+        <location filename="../gui/report.py" line="309" />
+        <source>ECG measurements over time</source>
+        <translation>EKG-Messwerte im Verlauf</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="252" />
+        <source>Date / time</source>
+        <translation>Datum / Uhrzeit</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="254" />
+        <location filename="../gui/report.py" line="277" />
+        <source>Device finding</source>
+        <translation>Gerätebefund</translation>
+    </message>
+    <message>
+        <location filename="../gui/report.py" line="308" />
+        <source>(not assigned)</source>
+        <translation>(nicht zugeordnet)</translation>
+    </message>
+</context>
+<context>
+    <name>ReportDialog</name>
+    <message>
+        <location filename="../gui/dialogs.py" line="240" />
+        <source>Doctor's report (PDF)</source>
+        <translation>Arztbericht (PDF)</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="249" />
+        <source>Detailed: header and complete curve for each recording</source>
+        <translation>Ausführlich: Kopf und vollständige Kurve je Aufnahme</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="250" />
+        <source>Compact: one line and the first 10 s per recording</source>
+        <translation>Kompakt: eine Zeile und die ersten 10 s je Aufnahme</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="251" />
+        <source>Trend: table of the device measurements</source>
+        <translation>Verlauf: Tabelle der Messwerte des Geräts</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="258" />
+        <source>Append trend table</source>
+        <translation>Verlaufstabelle anhängen</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="260" />
+        <source>Variant:</source>
+        <translation>Variante:</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="267" />
+        <source>Selected recordings (%1)</source>
+        <translation>Ausgewählte Aufnahmen (%1)</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="268" />
+        <source>All recordings in the list (%1)</source>
+        <translation>Alle Aufnahmen der Liste (%1)</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="269" />
+        <source>Entire archive (%1)</source>
+        <translation>Gesamtes Archiv (%1)</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="277" />
+        <source>Recordings:</source>
+        <translation>Aufnahmen:</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="279" />
+        <source>Apply display filter (%1)</source>
+        <translation>Anzeigefilter anwenden (%1)</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="281" />
+        <source>Signal:</source>
+        <translation>Signal:</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="287" />
+        <source>Choose …</source>
+        <translation>Auswählen …</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="291" />
+        <source>PDF file:</source>
+        <translation>PDF-Datei:</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="292" />
+        <source>Open after creating</source>
+        <translation>Nach dem Erstellen öffnen</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="296" />
+        <source>Every page carries the notice that this is experimental software and not a medical device. Device findings are automatic and not a diagnosis.</source>
+        <translation>Jede Seite trägt den Hinweis, dass es sich um experimentelle Software und kein Medizinprodukt handelt. Gerätebefunde sind automatisch und keine Diagnose.</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="306" />
+        <source>PDF file</source>
+        <translation>PDF-Datei</translation>
+    </message>
+</context>
+<context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="239" />
+        <location filename="../gui/dialogs.py" line="324" />
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="244" />
+        <location filename="../gui/dialogs.py" line="329" />
         <source> backups</source>
         <translation> Backups</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="245" />
+        <location filename="../gui/dialogs.py" line="330" />
         <source>Database backups kept (one per start):</source>
         <translation>Aufbewahrte Datenbank-Backups (eines pro Start):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="247" />
+        <location filename="../gui/dialogs.py" line="332" />
         <source>System language</source>
         <translation>Systemsprache</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="250" />
+        <location filename="../gui/dialogs.py" line="335" />
         <source>Language (after restart):</source>
         <translation>Sprache (nach Neustart):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="251" />
+        <location filename="../gui/dialogs.py" line="336" />
         <source>Archive folder:</source>
         <translation>Archivordner:</translation>
     </message>

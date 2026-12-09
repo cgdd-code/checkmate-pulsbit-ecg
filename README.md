@@ -24,7 +24,8 @@ Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
 | Oberfläche (PySide6): Auslesen, Liste, Kalender, Personen/Zuordnung, EKG-Papier mit Filtern, Export | erste Fassung |
 | Übersetzungen Deutsch/Englisch (Qt `.ts`, erweiterbar, siehe [TRANSLATING.md](TRANSLATING.md)) | fertig |
 | Aufnahmedauer 30 s / 60 s / 5 min | unterstützt (60 s / 5 min noch ohne echte Aufnahme) |
-| PDF-Arztberichte, Analyse-Schnittstelle | offen |
+| PDF-Arztberichte (ausführlich, kompakt, Verlauf; A4 quer, 25 mm/s, 10 mm/mV) | fertig |
+| Analyse-Schnittstelle für automatische Auswertung | offen |
 
 ## Installation (Entwicklung)
 
@@ -58,6 +59,8 @@ uv run ekg-archiv export --all --out ~/Desktop/ekg-export                 # alle
 uv run ekg-archiv export --person 1 --from 2026-12-01 --to 2026-12-31 \
     --format csv edf --filter monitor --out ~/Desktop/ekg-dezember
 uv run ekg-archiv export --day 2026-12-09 --out ~/Desktop/ekg-tag
+uv run ekg-archiv report --person 1 --from 2026-12-01 --to 2026-12-31 --variant detailed --trend \
+    --out ~/Desktop/ekg-bericht.pdf                                       # PDF-Arztbericht
 ```
 
 Filterprofile: `raw` (Standard), `monitor` (0,5–40 Hz + 50 Hz), `diagnostic` (0,05–100 Hz + 50 Hz).

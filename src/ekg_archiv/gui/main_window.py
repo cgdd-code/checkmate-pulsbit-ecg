@@ -18,7 +18,7 @@ from ..device import formats
 from ..dsp.filters import apply
 from ..export import export_recordings
 from . import texts
-from .dialogs import ExportDialog, PersonsDialog, ReadDialog, SettingsDialog, show_about
+from .dialogs import ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog, show_about
 from .models import RecordingModel
 from .views import DayCalendar, EcgPaperView, FilterBar
 
@@ -54,6 +54,7 @@ class MainWindow(QMainWindow):
         self.act_usb = act(self.tr("Read via USB"), lambda: self.read_device("usb"))
         self.act_ble = act(self.tr("Read via Bluetooth"), lambda: self.read_device("ble"))
         tb.addSeparator()
+        self.act_report = act(self.tr("Report (PDF) …"), self.report, "Ctrl+P")
         self.act_export = act(self.tr("Export …"), self.export, "Ctrl+E")
         act(self.tr("Persons …"), self.edit_persons)
         tb.addSeparator()
@@ -318,6 +319,30 @@ class MainWindow(QMainWindow):
                                  "Select them and use the context menu to assign them."))
         self.refresh()
         QMessageBox.information(self, self.tr("Read device"), "\n".join(lines))
+
+    def report(self) -> None:
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        from .report import create_report
+
+        sel = self.selected_uuids()
+        shown = [r["record_uuid"] for r in self.model.rows]
+        all_ = [r["record_uuid"] for r in self.archive.recordings()]
+        dlg = ReportDialog(self, len(sel), len(shown), len(all_), self.filters.spec())
+        if not dlg.exec():
+            return
+        uuids = {"selected": sel, "shown": shown, "all": all_}[dlg.scope_key()]
+        try:
+            path = create_report(self.archive, uuids, dlg.target.text(), dlg.variant_key(), dlg.spec(),
+                                 add_trend=dlg.add_trend.isChecked())
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, self.tr("Report"), str(e))
+            return
+        if dlg.open_after.isChecked():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+        else:
+            QMessageBox.information(self, self.tr("Report"), self.tr("Report saved:\n%1").replace("%1", str(path)))
 
     def export(self) -> None:
         sel = self.selected_uuids()

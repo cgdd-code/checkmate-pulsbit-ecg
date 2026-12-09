@@ -1,0 +1,109 @@
+import asyncio
+import json
+
+import numpy as np
+import pyedflib
+import pytest
+import wfdb
+
+from ekg_archiv.archive import Archive
+from ekg_archiv.device import formats
+from ekg_archiv.device.session import download
+from ekg_archiv.dsp.filters import PROFILES
+from ekg_archiv.export import export_recordings
+
+from .test_archive import _device
+
+pytestmark = pytest.mark.filterwarnings("ignore:rdrecord is deprecated:DeprecationWarning")
+
+
+@pytest.fixture
+def archive(tmp_path):
+    a = Archive(tmp_path / "data")
+    a.import_download(asyncio.run(download(_device())))
+    pa = next(p for p in a.persons() if p.default_label == "A")
+    a.rename_person(pa.person_id, "Erika Muster")
+    yield a
+    a.close()
+
+
+def test_export_all_formats(archive, tmp_path):
+    uuids = [r["record_uuid"] for r in archive.recordings()]
+    res = export_recordings(archive, uuids, tmp_path / "exp")
+    d = res.directory
+    rows = archive.recordings()
+    basis = f"20261203_200000_{rows[3]['serial']}"
+    ecg = archive.ecg(rows[3]["record_uuid"])
+
+    # Original + 1dlc.dat sind wieder importierbar und byte-identisch
+    assert (d / "original" / rows[3]["record_name"]).read_bytes() == archive.ecg_bytes(rows[3]["record_uuid"])
+    recs = formats.parse_dlc_list((d / "original" / "1dlc.dat").read_bytes())
+    assert [r.record_name for r in recs] == [r["record_name"] for r in rows]
+    re = Archive(tmp_path / "reimport")
+    rep = re.import_files("SN-TEST", (d / "original" / "1dlc.dat").read_bytes(),
+                          {r.record_name: (d / "original" / r.record_name).read_bytes() for r in recs})
+    assert len(rep.added) == 4
+    re.close()
+
+    # CSV
+    lines = (d / "csv" / f"{basis}.csv").read_text().splitlines()
+    assert lines[0] == "time_s,raw,mv" and len(lines) == 7501
+    t, raw, mv = lines[1].split(",")
+    assert int(raw) == ecg.samples[0] and float(mv) == pytest.approx(ecg.millivolts[0], abs=1e-4)
+
+    # JSON
+    j = json.loads((d / "json" / f"{basis}.json").read_text())
+    assert j["person"] == "Erika Muster" and j["device_user_slot"] == "A"
+    assert j["program"]["disclaimer"]["de"].startswith("Experimentelle Software")
+    assert len(j["samples_raw"]) == 7500 and j["assignment_history"][0]["source"] == "device"
+
+    # EDF+ mit Referenzbibliothek lesen
+    with pyedflib.EdfReader(str(d / "edf" / f"{basis}.edf")) as e:
+        assert e.signals_in_file == 1 and e.getSampleFrequency(0) == 250
+        assert e.getPhysicalDimension(0) == "mV" and e.getPatientName() == "Erika Muster"
+        sig = e.readSignal(0)
+        assert len(sig) == 7500 and np.allclose(sig, ecg.millivolts, atol=2e-3)
+        assert "not a medical device" in e.readAnnotations()[2][0]
+        assert e.getStartdatetime().isoformat() == "2026-12-03T20:00:00"
+
+    # WFDB mit Referenzbibliothek lesen
+    rec = wfdb.rdrecord(str(d / "wfdb" / basis))
+    assert rec.fs == 250 and rec.units == ["mV"]
+    assert np.allclose(rec.p_signal[:, 0], ecg.millivolts, atol=1e-6)
+    assert any("not a medical device" in c for c in rec.comments)
+
+    m = json.loads((d / "export_manifest.json").read_text())
+    assert m["count"] == 4 and m["filter"]["description"] == "raw (no filter)"
+    assert "kein Medizinprodukt" in (d / "LIESMICH.txt").read_text()
+
+
+def test_export_filtered_keeps_original(archive, tmp_path):
+    row = archive.recordings()[0]
+    res = export_recordings(archive, [row["record_uuid"]], tmp_path / "f", ["original", "wfdb", "json"],
+                            spec=PROFILES["monitor"])
+    d = res.directory
+    assert (d / "original" / row["record_name"]).read_bytes() == archive.ecg_bytes(row["record_uuid"])
+    rec = wfdb.rdrecord(str(next((d / "wfdb").glob("*.hea")).with_suffix("")))
+    assert not np.allclose(rec.p_signal[:, 0], archive.ecg(row["record_uuid"]).millivolts, atol=1e-3)
+    assert any("high-pass 0.5 Hz" in c for c in rec.comments)
+    j = json.loads(next((d / "json").glob("*.json")).read_text())
+    assert j["filter"]["spec"]["notch_hz"] == 50
+
+
+def test_export_unknown_format(archive, tmp_path):
+    with pytest.raises(ValueError):
+        export_recordings(archive, [], tmp_path / "x", ["pdf"])
+
+
+@pytest.mark.parametrize("n", [7500, 7501])
+def test_edf_exact_length(tmp_path, n):
+    import datetime as dt
+
+    from ekg_archiv.export.edf import write_edf
+
+    x = (np.arange(n) % 500 - 250).astype("<i2")
+    write_edf(tmp_path / "t.edf", x, 250, formats.MV_PER_LSB, dt.datetime(2026, 12, 9, 15, 50, 26), None, "dev")
+    with pyedflib.EdfReader(str(tmp_path / "t.edf")) as e:
+        assert e.getNSamples()[0] == n
+        assert e.getFileDuration() == pytest.approx(n / 250)
+        assert np.allclose(e.readSignal(0, digital=True), x)

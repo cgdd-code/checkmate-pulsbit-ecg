@@ -18,8 +18,10 @@ Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
 | Dateiformate (`1dlc.dat`, `usr.dat`, Wellenform) | fertig, mit echten Aufnahmen geprüft |
 | Auslesen USB/BLE | fertig, am Gerät erprobt: USB und BLE, Voll- und Folgeauslesen, Ergebnisse byte-identisch |
 | Archiv (SQLite + Originaldateien, Personen, Zuordnung, Historie, Backups) | fertig, getestet |
+| Signalfilter (Hochpass, Median-Grundlinie, Tiefpass, Netzfilter, Glättung; Profile) | fertig, getestet |
+| Exporte (Original, CSV, JSON, EDF+, WFDB) | fertig, EDF+/WFDB mit pyedflib/wfdb gegengeprüft |
 | Kommandozeile | vorläufig |
-| Oberfläche, Visualisierung, Berichte, Exporte, Filter | offen |
+| Oberfläche, Visualisierung, Kalender, PDF-Berichte, Übersetzungen | offen |
 
 ## Installation (Entwicklung)
 
@@ -40,7 +42,15 @@ uv run ekg-archiv rename-person 1 "Name"
 uv run ekg-archiv assign --to 1 --unassigned       # Einzelbetrieb-Aufnahmen zuordnen
 uv run ekg-archiv history <record_uuid>
 uv run ekg-archiv set-backups 20
+uv run ekg-archiv export --all --out ~/Desktop/ekg-export                 # alles, alle Formate, roh
+uv run ekg-archiv export --person 1 --from 2026-12-01 --to 2026-12-31 \
+    --format csv edf --filter monitor --out ~/Desktop/ekg-dezember
+uv run ekg-archiv export --day 2026-12-09 --out ~/Desktop/ekg-tag
 ```
+
+Filterprofile: `raw` (Standard), `monitor` (0,5–40 Hz + 50 Hz), `diagnostic` (0,05–100 Hz + 50 Hz).
+Gefiltert werden nur CSV/EDF+/WFDB; die Originaldateien und die Rohsamples im JSON bleiben unverändert.
+Jeder Export enthält `LIESMICH.txt` und `export_manifest.json` mit Programmversion, Filter und Hinweistext.
 
 Archivordner: macOS `~/Library/Application Support/ekg-archiv`, Windows `%LOCALAPPDATA%\ekg-archiv`
 (oder `--data-dir` bzw. `EKG_ARCHIV_DATA`).

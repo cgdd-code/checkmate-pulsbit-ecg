@@ -115,6 +115,31 @@ def _assign(archive: Archive, args) -> int:
     return 0
 
 
+def _export(archive: Archive, args) -> int:
+    import datetime as dt
+
+    from .dsp.filters import PROFILES
+    from .export import FORMATS, export_recordings
+
+    if not (args.all or args.uuids or args.date_from or args.date_to or args.day or args.person is not None):
+        _p("Auswahl fehlt: --all, --from/--to, --day, --person oder record_uuids angeben.")
+        return 2
+    rows = archive.recordings(
+        person_id=args.person,
+        date_from=dt.date.fromisoformat(args.date_from) if args.date_from else None,
+        date_to=dt.date.fromisoformat(args.date_to) if args.date_to else None,
+        days=[dt.date.fromisoformat(d) for d in args.day] or None,
+        uuids=args.uuids or None,
+    )
+    if not rows:
+        _p("Keine passenden Aufnahmen.")
+        return 1
+    fmts = FORMATS if args.format == ["all"] else args.format
+    res = export_recordings(archive, [r["record_uuid"] for r in rows], Path(args.out), fmts, PROFILES[args.filter])
+    print(f"{res.count} Aufnahmen exportiert nach {res.directory} ({len(res.files)} Dateien, Filter: {args.filter})")
+    return 0
+
+
 def _history(archive: Archive, args) -> int:
     persons = {p.person_id: p.label() for p in archive.persons()}
     for h in archive.history(args.uuid):
@@ -154,6 +179,17 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("uuids", nargs="*")
     h = sub.add_parser("history", help="Zuordnungshistorie einer Aufnahme")
     h.add_argument("uuid")
+    x = sub.add_parser("export", help="Aufnahmen exportieren (Original, CSV, JSON, EDF+, WFDB)")
+    x.add_argument("--out", required=True, help="Zielordner")
+    x.add_argument("--format", nargs="+", default=["all"],
+                   choices=["all", "original", "csv", "json", "edf", "wfdb"])
+    x.add_argument("--filter", default="raw", choices=["raw", "monitor", "diagnostic"])
+    x.add_argument("--all", action="store_true", help="alle Aufnahmen")
+    x.add_argument("--person", type=int, help="nur diese person_id")
+    x.add_argument("--from", dest="date_from", help="ab Datum JJJJ-MM-TT")
+    x.add_argument("--to", dest="date_to", help="bis Datum JJJJ-MM-TT (einschließlich)")
+    x.add_argument("--day", action="append", default=[], help="einzelner Tag JJJJ-MM-TT (mehrfach möglich)")
+    x.add_argument("uuids", nargs="*")
     b = sub.add_parser("set-backups", help="Anzahl der Backups beim Start")
     b.add_argument("count", type=int)
 
@@ -174,6 +210,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "assign":
             return _assign(archive, args)
+        if args.cmd == "export":
+            return _export(archive, args)
         if args.cmd == "history":
             return _history(archive, args)
         if args.cmd == "set-backups":

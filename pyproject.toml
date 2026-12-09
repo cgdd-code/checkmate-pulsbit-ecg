@@ -11,6 +11,7 @@ dependencies = [
     "bleak>=1.0",
     "numpy>=1.26",
     "platformdirs>=4.0",
+    "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
@@ -20,7 +21,11 @@ gui = ["PySide6>=6.7", "pyqtgraph>=0.13"]
 ekg-archiv = "ekg_archiv.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pyedflib>=0.1.42",
+    "pytest>=8",
+    "wfdb>=6.2.0",
+]
 
 [build-system]
 requires = ["hatchling"]

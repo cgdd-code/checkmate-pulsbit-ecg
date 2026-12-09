@@ -16,7 +16,7 @@ Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
 |---|---|
 | Protokoll USB/BLE, CRC-8 | fertig, getestet |
 | Dateiformate (`1dlc.dat`, `usr.dat`, Wellenform) | fertig, mit echten Aufnahmen geprüft |
-| Auslesen USB/BLE | fertig; BLE am Gerät erprobt (Voll- und Folgeauslesen), USB Folgeauslesen erprobt |
+| Auslesen USB/BLE | fertig, am Gerät erprobt: USB und BLE, Voll- und Folgeauslesen, Ergebnisse byte-identisch |
 | Archiv (SQLite + Originaldateien, Personen, Zuordnung, Historie, Backups) | fertig, getestet |
 | Kommandozeile | vorläufig |
 | Oberfläche, Visualisierung, Berichte, Exporte, Filter | offen |

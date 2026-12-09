@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from PySide6.QtCore import QDate, QItemSelectionModel, QSettings, Qt
+from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QSettings, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
@@ -122,10 +122,15 @@ class MainWindow(QMainWindow):
         self.zoom.setValue(100)
         self.zoom.setMaximumWidth(160)
         self.zoom.valueChanged.connect(lambda v: self.paper.set_zoom(v / 100))
+        self.fit = QCheckBox(self.tr("Fit to window width"))
+        self.fit.setChecked(self.settings.value("fit_width", "true") in (True, "true"))
+        self.fit.toggled.connect(self._apply_fit)
         self.paper = EcgPaperView()
         scroll = QScrollArea()
         scroll.setWidget(self.paper)
         scroll.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.scroll = scroll
+        scroll.viewport().installEventFilter(self)
         self.info = QLabel()
         self.info.setWordWrap(True)
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -140,6 +145,7 @@ class MainWindow(QMainWindow):
         bl.setContentsMargins(0, 0, 0, 0)
         fl = QHBoxLayout()
         fl.addWidget(self.filters, 1)
+        fl.addWidget(self.fit)
         fl.addWidget(QLabel(self.tr("Zoom")))
         fl.addWidget(self.zoom)
         bl.addLayout(fl)
@@ -160,6 +166,17 @@ class MainWindow(QMainWindow):
         main.setSizes([left.sizeHint().height(), 600])
         self.setCentralWidget(main)
         self.statusBar().addPermanentWidget(QLabel(f"<b>{texts.disclaimer()}</b>"))
+
+    def eventFilter(self, obj, event) -> bool:
+        if obj is self.scroll.viewport() and event.type() == QEvent.Resize:
+            self._apply_fit()
+        return super().eventFilter(obj, event)
+
+    def _apply_fit(self) -> None:
+        on = self.fit.isChecked()
+        self.settings.setValue("fit_width", "true" if on else "false")
+        self.zoom.setEnabled(not on)
+        self.paper.set_fit_width(self.scroll.viewport().width() if on else None)
 
     # ------------------------------------------------------------------ Daten
 
@@ -241,6 +258,7 @@ class MainWindow(QMainWindow):
         warn = ecg.plausibility_warnings()
         t_user, t_dev = self.tr("device user"), self.tr("Device")
         t_find, t_filter = self.tr("Device finding (automatic, not a diagnosis)"), self.tr("Filter")
+        t_scale = self.tr("paper 25 mm/s · 10 mm/mV, scaled on screen")
         parts = [
             f"<b>{self.model.data(self.model.index(row, 0))}</b> · {self.model.data(self.model.index(row, 2))} · "
             f"{t_user}: {texts.user_label(formats.USER_SLOT_NAMES.get(r['device_user_slot']))}",
@@ -249,7 +267,7 @@ class MainWindow(QMainWindow):
             (f"{t_dev}: HR {ecg.hr}/min · QRS {ecg.qrs_ms} ms · QT {ecg.qt_ms} ms · QTc {ecg.qtc_ms} ms · "
              f"ST {ecg.st_mv:+.2f} mV · PVCs {ecg.pvcs}" if not ecg.diagnosis.poor_signal else ""),
             f"{t_find}: <b>{diag}</b>",
-            f"{t_filter}: {texts.filter_text(spec)} · 25 mm/s · 10 mm/mV",
+            f"{t_filter}: {texts.filter_text(spec)} · {t_scale}",
         ]
         if warn:
             parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")

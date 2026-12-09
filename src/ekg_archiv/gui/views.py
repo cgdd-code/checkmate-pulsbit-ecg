@@ -25,6 +25,7 @@ class EcgPaperView(QWidget):
         self._mv: np.ndarray | None = None
         self._fs = 250.0
         self._zoom = 1.0
+        self._fit_width: int | None = None  # verfügbare Breite in Pixeln, wenn „An Fensterbreite anpassen“ aktiv
         self.setAutoFillBackground(False)
 
     def set_signal(self, mv: np.ndarray | None, fs: float = 250.0) -> None:
@@ -35,13 +36,24 @@ class EcgPaperView(QWidget):
         self._zoom = zoom
         self._relayout()
 
+    def set_fit_width(self, width_px: int | None) -> None:
+        """Breite vorgeben (Papier füllt sie aus) oder ``None`` für Zoom bezogen auf Echtgröße."""
+        if width_px != self._fit_width:
+            self._fit_width = width_px
+            self._relayout()
+
     def px_per_mm(self) -> float:
+        if self._fit_width:
+            return max(0.5, (self._fit_width - 2) / self._size_mm()[0])  # -2 px: keine waagrechte Bildlaufleiste durch Rundung
+        return self.real_px_per_mm() * self._zoom
+
+    def real_px_per_mm(self) -> float:
         # physikalische DPI beziehen sich auf Gerätepixel; Qt zeichnet in logischen Pixeln (Retina: Faktor 2)
         scr = self.screen()
         dpi = scr.physicalDotsPerInch() / scr.devicePixelRatio() if scr else 96.0
         if not 50 <= dpi <= 300:
             dpi = 96.0
-        return dpi / 25.4 * self._zoom
+        return dpi / 25.4
 
     def _size_mm(self) -> tuple[float, float]:
         n = 0 if self._mv is None else len(self._mv)

@@ -66,3 +66,14 @@ def test_german_translation_complete(app):
     ts = (I18N_DIR / "ekg_archiv_de.ts").read_text(encoding="utf-8")
     assert 'type="unfinished"' not in ts
     assert (I18N_DIR / "ekg_archiv_de.qm").exists()
+
+
+def test_fit_to_width(window):
+    window.resize(1400, 900)
+    window.show()
+    window.fit.setChecked(True)
+    window._apply_fit()
+    window.table.selectRow(0)
+    assert abs(window.paper.width() - window.scroll.viewport().width()) <= 2
+    window.fit.setChecked(False)
+    assert window.zoom.isEnabled()

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ekg_archiv.device import formats
+from checkmate_pulsbit_ecg.device import formats
 
 from .synth import dlc_record, ecg_file, users_file
 
@@ -45,11 +45,11 @@ def test_users():
     assert [x.name for x in u] == ["A", "B", "C", "D"]
 
 
-# Optional: echte, lokal vorliegende Gerätedateien (nie im Repo). EKG_ARCHIV_TESTDATA=<Ordner mit 1dlc.dat + Aufnahmen>
-REAL = os.environ.get("EKG_ARCHIV_TESTDATA")
+# Optional: echte, lokal vorliegende Gerätedateien (nie im Repo). CHECKMATE_PULSBIT_ECG_TESTDATA=<Ordner mit 1dlc.dat + Aufnahmen>
+REAL = os.environ.get("CHECKMATE_PULSBIT_ECG_TESTDATA")
 
 
-@pytest.mark.skipif(not REAL, reason="EKG_ARCHIV_TESTDATA nicht gesetzt")
+@pytest.mark.skipif(not REAL, reason="CHECKMATE_PULSBIT_ECG_TESTDATA nicht gesetzt")
 def test_real_device_files():
     d = Path(REAL)
     recs = formats.parse_dlc_list((d / "1dlc.dat").read_bytes())

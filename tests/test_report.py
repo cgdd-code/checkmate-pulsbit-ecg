@@ -11,10 +11,11 @@ pytest.importorskip("PySide6.QtPdf")
 from PySide6.QtPdf import QPdfDocument  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ekg_archiv.archive import Archive  # noqa: E402
-from ekg_archiv.device.session import download  # noqa: E402
-from ekg_archiv.dsp.filters import PROFILES  # noqa: E402
-from ekg_archiv.gui.report import create_report  # noqa: E402
+from checkmate_pulsbit_ecg import __version__  # noqa: E402
+from checkmate_pulsbit_ecg.archive import Archive  # noqa: E402
+from checkmate_pulsbit_ecg.device.session import download  # noqa: E402
+from checkmate_pulsbit_ecg.dsp.filters import PROFILES  # noqa: E402
+from checkmate_pulsbit_ecg.gui.report import create_report  # noqa: E402
 
 from .synth import dlc_record, ecg_file  # noqa: E402
 from .test_archive import _device  # noqa: E402
@@ -50,7 +51,7 @@ def test_detailed_pages_per_length(archive, tmp_path, name, pages):
     n, doc = _pages(create_report(archive, _uuid(archive, name), tmp_path / "r.pdf", "detailed"))
     assert n == pages
     text = doc.getAllText(0).text()
-    assert "not a medical device" in text and "PLATZHALTER" in text and "0.1.0" in text
+    assert "not a medical device" in text and "checkmate-pulsbit-ecg" in text and __version__ in text
 
 
 def test_compact_trend_and_append(archive, tmp_path):

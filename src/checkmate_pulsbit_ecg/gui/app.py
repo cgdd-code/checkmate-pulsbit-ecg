@@ -8,20 +8,20 @@ from pathlib import Path
 from PySide6.QtCore import QLibraryInfo, QLocale, QSettings, QTranslator
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from .. import APP_ID, APP_NAME, __version__
+from .. import APP_ID, APP_NAME, LEGACY_APP_ID, __version__
 from ..archive import Archive
-from ..config import default_data_dir
+from ..config import default_data_dir, migrate_legacy_data
 
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
 
 
 def install_translators(app: QApplication, language: str) -> list[QTranslator]:
-    """Lädt ekg_archiv_<lang>.qm und die Qt-Standardtexte. Neue Sprache = neue .ts/.qm-Datei, kein Code."""
+    """Lädt checkmate_pulsbit_ecg_<lang>.qm und die Qt-Standardtexte. Neue Sprache = neue .ts/.qm-Datei, kein Code."""
     locale = QLocale(language) if language else QLocale.system()
     QLocale.setDefault(locale)
     out = []
     own = QTranslator(app)
-    if own.load(locale, "ekg_archiv", "_", str(I18N_DIR)):
+    if own.load(locale, "checkmate_pulsbit_ecg", "_", str(I18N_DIR)):
         app.installTranslator(own)
         out.append(own)
     qt = QTranslator(app)
@@ -31,12 +31,22 @@ def install_translators(app: QApplication, language: str) -> list[QTranslator]:
     return out
 
 
+def migrate_legacy_settings(settings: QSettings) -> None:
+    """Übernimmt Einstellungen der Vorgängerversion („ekg-archiv“), wenn noch keine eigenen existieren."""
+    if settings.allKeys():
+        return
+    old = QSettings(LEGACY_APP_ID, LEGACY_APP_ID)
+    for key in old.allKeys():
+        settings.setValue(key, old.value(key))
+
+
 def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_ID)
     settings = QSettings(APP_ID, APP_ID)
+    migrate_legacy_settings(settings)
     install_translators(app, settings.value("language", "") or "")
 
     from .dialogs import ensure_disclaimer_accepted
@@ -45,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     if not ensure_disclaimer_accepted(None, settings):
         return 0
     data_dir = Path(settings.value("data_dir", "") or default_data_dir())
+    if not settings.value("data_dir", ""):
+        migrate_legacy_data(data_dir)
     try:
         archive = Archive(data_dir)
     except Exception as e:  # noqa: BLE001

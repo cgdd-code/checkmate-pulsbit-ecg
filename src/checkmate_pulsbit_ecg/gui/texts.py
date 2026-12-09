@@ -88,3 +88,12 @@ def filter_text(spec) -> str:
     if spec.smooth_samples > 1:
         parts.append(QCoreApplication.translate("Texts", "smoothing %1 samples").replace("%1", str(spec.smooth_samples)))
     return ", ".join(parts) + " · " + QCoreApplication.translate("Texts", "zero-phase")
+
+
+def trademark() -> str:
+    """Marken-Hinweis in der aktiven Sprache."""
+    return QCoreApplication.translate(
+        "Texts",
+        "“Checkme”, “Pulsebit” and “ViHealth” are trademarks of their respective owners. This project is independent "
+        "and has no affiliation whatsoever with the trademark owners or manufacturers; it is not endorsed or reviewed "
+        "by them.")

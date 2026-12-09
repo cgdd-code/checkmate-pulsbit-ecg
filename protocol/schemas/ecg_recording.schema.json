@@ -1,0 +1,299 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.org/viatom-checkme/ecg_recording.schema.json",
+  "title": "Viatom/Checkme stored-ECG recording model (Checkme Browser Pro 2.5.0 + ViHealth 2.75.71 static analysis; audit round 2)",
+  "description": "Language-neutral model. Corrections of audit round 2 are referenced as K#/H# (see docs/05_audit_and_verification.md section 5).",
+  "type": "object",
+  "definitions": {
+    "crc8": {
+      "title": "CRC-8/SMBUS (poly 0x07, init 0x00, refin/refout false, xorout 0x00)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "check": "0xF4 for ASCII '123456789'",
+      "description": "crc = 0; for b in data: { crc ^= b; for 8: crc = (crc&0x80)?((crc<<1)^0x07)&0xFF:(crc<<1)&0xFF }"
+    },
+    "acRequestFrame": {
+      "title": "AC request frame (USB-HID, 1152 bytes)",
+      "type": "object",
+      "properties": {
+        "magic":     {"const": "0xAC", "offset": 0},
+        "cmd":       {"type": "integer", "offset": 1, "minimum": 0, "maximum": 255},
+        "reserved":  {"const": "0x0000", "offset": 2, "length": 2},
+        "filename":  {"type": ["string", "null"], "maxLength": 20, "offset": 15, "description": "ASCII, NUL-terminated"},
+        "burstPackets": {"type": ["integer", "null"], "offset": 35, "length": 4, "byteOrder": "little",
+                         "description": "CMD 0x1E/0x1F only: number n of 640-byte packets per 0x1F response; app uses n = 10 (K16, formerly misread as blockIndex)"},
+        "crc8":      {"$ref": "#/definitions/crc8", "offset": 1151}
+      },
+      "required": ["magic", "cmd"],
+      "notes": "Frame length 1152 (0x480); bytes 4..14 reserved zeros; CRC over bytes 0..1150. Sent as 18 HID output reports of 65 bytes (report ID 0x00 + 64 payload bytes)."
+    },
+    "acResponseFrame": {
+      "title": "AC response frame (640 bytes; CMD 0x1F: n*640 bytes)",
+      "type": "object",
+      "properties": {
+        "magic": {"const": "0xCA", "offset": 0, "description": "hardware-verified 2026-12-09 (H1 closed); not checked by the app"},
+        "reserved": {"const": "0x0000", "offset": 2, "length": 2, "description": "hardware-verified (H1 closed); no ~status unlike BLE"},
+        "status":  {"type": "integer", "offset": 1, "length": 1, "ok": 0,
+                    "description": "0 == ACKCMD_OK; checked only for ping, 0x0B, 0x1E start; NOT checked for 0x06, 0x0C, 0x0D, 0x1F, 0x20"},
+        "payload": {"offset": 4, "oneOf": [
+          {"type": "integer", "length": 4, "byteOrder": "little",
+           "description": "file size / record count / total size"},
+          {"type": "string", "description": "JSON text, e.g. {\"BranchCode\": ...}"},
+          {"type": "array", "items": {"type": "integer"}, "maxItems": 635,
+           "description": "file data chunk (min(rest, 635) bytes for CMD 0x0C)"}
+        ]},
+        "trailer": {"offset": 639, "length": 1, "description": "CRC-8 over bytes 0..638; hardware-verified 2026-12-09 (H15 closed); the Windows app does not check it"}
+      },
+      "required": ["status"],
+      "notes": "Header CA 00 00 00 measured for ping, 0x0B, 0x0C, 0x0D, 0x04. Bytes after the payload are stale buffer content (ping: echo of 0x43)."
+    },
+    "timestampRecord": {
+      "title": "ecg.dat record (EcgRecord, 10 bytes)",
+      "type": "object",
+      "properties": {
+        "year":  {"type": "integer", "offset": 0, "length": 2, "byteOrder": "little"},
+        "month": {"type": "integer", "offset": 2, "length": 1},
+        "day":   {"type": "integer", "offset": 3, "length": 1},
+        "hour":  {"type": "integer", "offset": 4, "length": 1},
+        "minute":{"type": "integer", "offset": 5, "length": 1},
+        "second":{"type": "integer", "offset": 6, "length": 1},
+        "measureMode": {"type": "integer", "offset": 7, "length": 1,
+          "enumMap": {"1": "Internal Lead I", "2": "Internal Lead II", "3": "External Lead I", "4": "External Lead II"}},
+        "result": {"type": "integer", "offset": 8, "length": 1, "description": "ECG analysis result (CheckmeEcgDiagnosis)"},
+        "voice": {"type": "integer", "offset": 9, "length": 1,
+                  "description": "1 -> companion voice recording exists"}
+      },
+      "required": ["year", "month", "day", "hour", "minute", "second"],
+      "recordName": "yyyyMMddHHmmss built from the time fields = file name of the waveform file"
+    },
+    "dlcRecord": {
+      "title": "<userId>dlc.dat record (DlcRecord, 17 bytes; file has NO header, records start at offset 0 - K5)",
+      "type": "object",
+      "properties": {
+        "year": {"offset": 0, "length": 2, "byteOrder": "little"},
+        "month": {"offset": 2, "length": 1}, "day": {"offset": 3, "length": 1},
+        "hour": {"offset": 4, "length": 1}, "minute": {"offset": 5, "length": 1},
+        "second": {"offset": 6, "length": 1},
+        "hr": {"offset": 7, "length": 2, "byteOrder": "little"},
+        "ecgResult": {"offset": 9, "length": 1},
+        "spo2": {"offset": 10, "length": 1},
+        "pi": {"offset": 11, "length": 1, "scale": 0.1},
+        "spo2Result": {"offset": 12, "length": 1},
+        "diaCode": {"offset": 13, "length": 1, "description": "0 -> bpi=100,sys=dia=255; 255 -> all 255; else dia"},
+        "sys": {"offset": 14, "length": 1},
+        "bpiResult": {"offset": 15, "length": 1, "description": "Checkme Pro only. Target device (type 53): byte 15 = user, see pulsebitUser"},
+        "voice": {"offset": 16, "length": 1},
+        "pulsebitUser": {"offset": 15, "length": 1, "enumMap": {"0": "single-user mode", "1": "user A", "2": "user B"},
+                         "description": "target device Checkme Plus (type 53): PulsebitBleResponse.Record.user; hardware-verified 2026-12-09. Bytes 9-14 unused there (H24); all users share 1dlc.dat"}
+      }
+    },
+    "userInfo": {
+      "title": "usr.dat record (UserInfo, 27 bytes)",
+      "type": "object",
+      "properties": {
+        "id": {"offset": 0, "length": 1, "description": "user id; prefix of per-user files (<id>dlc.dat ...)"},
+        "name": {"offset": 1, "length": 16, "type": "string"},
+        "icon": {"offset": 17, "length": 1},
+        "sex": {"offset": 18, "length": 1},
+        "birthYear": {"offset": 19, "length": 2, "byteOrder": "little"},
+        "birthMonth": {"offset": 21, "length": 1},
+        "birthDay": {"offset": 22, "length": 1},
+        "weightKg": {"offset": 23, "length": 2, "byteOrder": "little", "scale": 0.1},
+        "heightCm": {"offset": 25, "length": 2, "byteOrder": "little"}
+      }
+    },
+    "holterChunk": {
+      "title": "Large-file (0x1F) data response (n*640 bytes, n = 10, 5-byte header)",
+      "type": "object",
+      "properties": {
+        "header": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer"},
+                   "tagged": "HYPOTHESE H5 (skipped by app, semantics unverified)"},
+        "data":   {"type": "array", "items": {"type": "integer"}, "offset": 5, "maxItems": 6395,
+                   "description": "min(rest, n*640-5) bytes"}
+      }
+    },
+    "deviceInfo30": {
+      "title": "Ping response device-info struct (30 bytes at frame offset 4)",
+      "type": "object",
+      "properties": {
+        "deviceType": {"type": "integer", "offset": 0, "length": 1,
+                       "description": "5=HeartMate_, 0x35=Pulsebit_, else Checkme_. Model names (fcn.0042a700): 0/19 Checkme Pro, 1 Checkme Lite HDMI, 2 Checkme Pod, 3 Checkme Plus, 6 Checkme Lite USB, 8 Checkme Pro A, 18 Checkme Pro X, 49 Checkme ECG, 53 Pulsebit EX (own download strategy; a device labelled 'Checkme Plus' reported 53 in the 2026-12-09 hardware test)"},
+        "serialNumber": {"type": "string", "offset": 5, "length": 16,
+                         "description": "NUL-terminated ASCII; if empty the app substitutes 7/6/8 '0' chars for type 1/5/other (H3)"},
+        "versionMinor": {"offset": 21, "length": 1, "description": "%2 in 'V%1.%2'"},
+        "versionMajor": {"offset": 22, "length": 1, "description": "%1 in 'V%1.%2'"},
+        "branchCode": {"type": "string",
+                       "description": "fetched separately via CMD 0x21 (JSON)"}
+      }
+    },
+    "recording": {
+      "title": "Stored ECG recording",
+      "type": "object",
+      "properties": {
+        "recordName":  {"type": "string", "pattern": "^\\d{14}$",
+                        "description": "yyyyMMddHHmmss (device local time, no zone); identical to the device file name of the waveform file (no extension)"},
+        "userId":      {"type": "integer", "description": "target device: DlcRecord byte 15 (0 single-user, 1 A, 2 B), names from usr.dat; Checkme Pro: <id>dlc.dat lists"},
+        "source":      {"enum": ["ecg.dat", "dlc.dat"], "description": "list the record came from (EcgRecord or DlcRecord); device type 53 uses only 1dlc.dat"},
+        "voiceWav":    {"type": "boolean"},
+        "deviceType":  {"type": "integer"},
+        "capabilitiesMask": {"type": "integer",
+          "description": "Windows, per deviceType: 0->0x14DF,1->0x13,2->0x7F,5->0x200,6->0x13,7->0x7F,8->0x3F,9->0x7F,18->0x7F,19->0x6107,49->0x1,53->0x10,54->0x800,else all"},
+        "ecgFile": {"oneOf": [{"$ref": "#/definitions/ecgFile"}, {"$ref": "#/definitions/pulsebitEcgFile"}],
+                    "description": "pulsebitEcgFile (44-byte header) for device type 53, ecgFile (21-byte header) otherwise"},
+        "sampleRateHz": {"const": 250, "description": "stored samples (H12 closed: EX_ECG_TXT_BUFFER 'F-0-01,250,II,779.97,'); 500 Hz only after display interpolation"},
+        "lsbPerMv": {"const": 779.97}
+      },
+      "required": ["recordName"]
+    },
+    "ecgFile": {
+      "title": "ECG waveform file (CheckmeBleResponse.EcgFile, fully decoded)",
+      "type": "object",
+      "properties": {
+        "hrsDataSize":   {"offset": 0, "length": 2, "byteOrder": "little",
+          "description": "byte length of hrsData; recordingTime = hrsDataSize/2 seconds"},
+        "waveDataSize":  {"offset": 2, "length": 4, "byteOrder": "little", "description": "byte length of waveData"},
+        "hr":            {"offset": 6, "length": 2, "byteOrder": "little"},
+        "st":            {"offset": 8, "length": 2, "byteOrder": "little", "signed": true, "scale": 0.01},
+        "qrs":           {"offset": 10, "length": 2, "byteOrder": "little"},
+        "pvcs":          {"offset": 12, "length": 2, "byteOrder": "little"},
+        "qtc":           {"offset": 14, "length": 2, "byteOrder": "little"},
+        "result":        {"offset": 16, "length": 1},
+        "measureMode":   {"offset": 17, "length": 1,
+          "enumMap": {"1": "Internal Lead I", "2": "Internal Lead II", "3": "External Lead I", "4": "External Lead II"}},
+        "filterMode":    {"offset": 18, "length": 1, "description": "device-side filter mode; stored samples are unfiltered by the app"},
+        "qt":            {"offset": 19, "length": 2, "byteOrder": "little"},
+        "hrsData":       {"offset": 21, "length": "hrsDataSize", "description": "u16-LE HR series"},
+        "waveData":      {"offset": "21 + hrsDataSize", "length": "waveDataSize", "description": "int16 LE samples, 1 channel, 250 Hz (K7: offset formerly given as 21)"},
+        "sampleRateHz":  {"const": 250},
+        "mvPerLsb":      {"const": 0.0012820953, "formula": "raw * 4033 / 3145632  (= 1/779.97)",
+          "tagged": "K6: formerly 0.0012815; matches WaveEcgView.standard1mV for model 91"}
+      },
+      "required": ["hrsDataSize", "waveDataSize"]
+    },
+    "pulsebitEcgFile": {
+      "title": "ECG waveform file, Pulsebit variant (device type 53; PulsebitBleResponse.EcgFile); hardware-verified 2026-12-09",
+      "type": "object",
+      "properties": {
+        "hrsDataSize":  {"offset": 0,  "length": 2, "byteOrder": "little", "description": "recordingTime = hrsDataSize/2 s"},
+        "waveDataSize": {"offset": 2,  "length": 4, "byteOrder": "little"},
+        "hr":           {"offset": 6,  "length": 2, "byteOrder": "little"},
+        "st":           {"offset": 8,  "length": 2, "byteOrder": "little", "signed": true, "scale": 0.01},
+        "qrs":          {"offset": 10, "length": 2, "byteOrder": "little"},
+        "pvcs":         {"offset": 12, "length": 2, "byteOrder": "little"},
+        "qtc":          {"offset": 14, "length": 2, "byteOrder": "little"},
+        "result":       {"offset": 16, "length": 4, "description": "ExEcgDiagnosis bits (HYPOTHESE H22)"},
+        "measureMode":  {"offset": 20, "length": 1, "enumMap": {"1": "internal, hand-hand, Lead I", "2": "internal, left knee + right thumb, Lead II", "5": "internal, abdomen + right thumb, Lead II", "6": "internal, below left chest + right thumb, Chest Lead", "3": "cable, both wrists, Lead I", "4": "cable, chest, Lead II"}, "description": "hardware-verified 2026-12-09 (H21 closed)"},
+        "filterMode":   {"offset": 21, "length": 1},
+        "qt":           {"offset": 22, "length": 2, "byteOrder": "little"},
+        "reserved":     {"offset": 24, "length": 20, "description": "not parsed; zeros in test file (H22)"},
+        "hrsData":      {"offset": 44, "length": "hrsDataSize", "description": "u16-LE HR series, 1 value per second after a warm-up (0xFFFF, zeros)"},
+        "waveData":     {"offset": "44 + hrsDataSize", "length": "waveDataSize", "description": "int16 LE samples, 1 channel, 250 Hz (hardware-verified)"},
+        "sampleRateHz": {"const": 250},
+        "mvPerLsb":     {"const": 0.0012820953, "formula": "raw * 4033 / 3145632"}
+      },
+      "required": ["hrsDataSize", "waveDataSize"]
+    },
+    "bleRequestFrame": {
+      "title": "BLE request frame (0xAA, variable length)",
+      "type": "object",
+      "properties": {
+        "magic": {"const": "0xAA", "offset": 0},
+        "cmd":   {"type": "integer", "offset": 1, "length": 1,
+                  "enumMap": {"3": "READ_START", "4": "READ_CONTENT", "5": "READ_END",
+                               "7": "READ_LIST_START (unused in Checkme Pro path)", "8": "READ_LIST_CONTENT (unused)", "9": "READ_LIST_END (unused)",
+                               "20": "INFO", "21": "PING", "22": "PARA_SYNC", "32": "RT_DATA (out of scope)"}},
+        "cmdInverted": {"offset": 2, "length": 1},
+        "seq":   {"offset": 3, "length": 2, "byteOrder": "little", "description": "READ_CONTENT only; reset by READ_START/READ_END"},
+        "len":   {"offset": 5, "length": 2, "byteOrder": "little", "description": "READ_START: strlen(name)+1 (NUL included); PARA_SYNC: strlen(json)"},
+        "payload": {"offset": 7},
+        "crc8":  {"$ref": "#/definitions/crc8", "offset": "7 + len", "description": "calCRC8 over all preceding bytes"}
+      },
+      "required": ["magic", "cmd", "cmdInverted"],
+      "examples": {"INFO": "AA 14 EB 00 00 00 00 C6", "PING": "AA 15 EA 00 00 00 00 8D"}
+    },
+    "bleResponseFrame": {
+      "title": "BLE response frame (0x55)",
+      "type": "object",
+      "properties": {
+        "head":    {"const": 85, "offset": 0},
+        "status":  {"type": "integer", "offset": 1, "length": 1, "description": "0x00 = OK (state = bytes[1]==0); K1: NOT the command id"},
+        "statusInverted": {"offset": 2, "length": 1, "description": "frame sync requires bytes[1] == ~bytes[2]"},
+        "seq":     {"offset": 3, "length": 2, "byteOrder": "little", "description": "echoes the request seq (hardware-verified 2026-12-09)"},
+        "len":     {"offset": 5, "length": 2, "byteOrder": "little"},
+        "payload": {"offset": 7, "length": "len", "description": "READ_START: u32 LE file size (H16 closed); READ_CONTENT: <= 512 bytes per frame; INFO: 256-byte NUL-padded JSON (hardware-verified 2026-12-09)"},
+        "crc8":    {"$ref": "#/definitions/crc8", "offset": "7 + len"}
+      },
+      "frameLength": "8 + len"
+    },
+    "bleRealtimeFrame": {
+      "title": "BLE realtime frame (0xA5 0x5A) - out of scope",
+      "type": "object",
+      "properties": {
+        "head":    {"const": "0xA5 0x5A", "offset": 0, "length": 2},
+        "totalLen": {"offset": 2, "length": 1, "description": "total frame length incl. header (K2)"},
+        "unknown": {"offset": 3, "length": 1, "tagged": "HYPOTHESE H17"},
+        "payload": {"offset": 4, "length": "totalLen - 4"}
+      },
+      "notes": "No CRC check in app. Clients must ignore these frames while downloading (H11)."
+    },
+    "oxyRecord": {
+      "title": "oxi.dat record (12 bytes)",
+      "type": "object",
+      "properties": {
+        "year": {"offset": 0, "length": 2, "byteOrder": "little"},
+        "month": {"offset": 2, "length": 1}, "day": {"offset": 3, "length": 1},
+        "hour": {"offset": 4, "length": 1}, "minute": {"offset": 5, "length": 1},
+        "second": {"offset": 6, "length": 1},
+        "measureMode": {"offset": 7, "length": 1, "enumMap": {"0": "Internal", "1": "External"}},
+        "spo2": {"offset": 8, "length": 1},
+        "pr":   {"offset": 9, "length": 1},
+        "pi":   {"offset": 10, "length": 1, "scale": 0.1},
+        "result": {"offset": 11, "length": 1}
+      }
+    }
+  },
+  "deviceFiles": {
+    "description": "BLE ListType -> device file name (CheckmeBleInterface.getFileList(type,userId)); 1dlc.dat is simply <userId=1>dlc.dat, NOT a master index (K3)",
+    "0": "<userId>dlc.dat", "1": "ecg.dat", "2": "oxi.dat", "3": "<userId>nibp.dat", "4": "<userId>glu.dat",
+    "5": "tmp.dat", "6": "slm.dat", "7": "<userId>ped.dat", "8": "usr.dat", "9": "<userId>bpcal.dat",
+    "waveform": "<yyyyMMddHHmmss> (no extension)"
+  },
+  "bleTransport": {
+    "description": "BLE GATT transport (CommonBleManager, ViHealth 2.75.71)",
+    "service": "14839ac4-7d7e-415c-9a42-167340cf2339",
+    "writeCharacteristic": "8B00ACE7-EB0B-49B0-BBE9-9AEE0A26E1A3",
+    "notifyCharacteristic": "0734594A-A8E7-4B1A-A6B1-CD5243059A57",
+    "writeType": "WRITE_NO_RESPONSE if characteristic property 0x04 is set, else default (H10)",
+    "requestSplitting": "ATT MTU - 3 (Nordic .split())",
+    "mtu": 247,
+    "connectionPriority": 1,
+    "connectTimeoutMs": 10000,
+    "retries": 3,
+    "commandTimeoutMs": 3000,
+    "advertisingNameRule": "contains 'Checkme' and none of 'Checkme lite A','Checkme Pod','CheckmeLE','CheckmeLP','Checkme EX' -> model 91 (Checkme Pro); first space-separated token == 'Pulsebit' -> model 9 (Pulsebit EX, e.g. 'Pulsebit NNNN'). The Pulsebit advertisement carries no service UUID: filter by name",
+    "pairing": "not required (macOS, hardware-verified 2026-12-09; H20 closed)",
+    "encryption": "none for Checkme family (H9)"
+  },
+  "usbTransport": {
+    "class": "HID",
+    "vid": "0xC25A",
+    "pid": "0x330E",
+    "outputReport": "65 bytes (report ID 0x00 + 64)",
+    "inputReport": "64 bytes"
+  },
+  "commands": {
+    "description": "AC-frame command IDs verified in Checkme Browser Pro.exe (audit round 2)",
+    "ping":      {"frame": "640 x 0x43, no CRC", "response": "deviceInfo30 @ +4"},
+    "0x04": "session close / disconnect, followed by hid_close",
+    "0x06": "heartbeat / online check (H2 closed); success = any response",
+    "0x0B": "get file size (payload: filename @0x0F; size dword @+4 if status==0)",
+    "0x0C": "get file data chunk (identical frame repeated; min(rest,635) bytes @+4)",
+    "0x0D": "close file (always sent after 0x0B/0x0C sequence, response ignored) (K15, new)",
+    "0x1B": "get record count (dword @+4; 15 s timeout)",
+    "0x1E": "large-file start (filename @0x0F, burstPackets n dword @0x23, n=10) (K16)",
+    "0x1F": "large-file data (n*640 bytes: 5-byte header + data)",
+    "0x20": "large-file finish",
+    "0x21": "get BranchCode (JSON @+4)"
+  }
+}

@@ -6,11 +6,11 @@ import pyedflib
 import pytest
 import wfdb
 
-from ekg_archiv.archive import Archive
-from ekg_archiv.device import formats
-from ekg_archiv.device.session import download
-from ekg_archiv.dsp.filters import PROFILES
-from ekg_archiv.export import export_recordings
+from checkmate_pulsbit_ecg.archive import Archive
+from checkmate_pulsbit_ecg.device import formats
+from checkmate_pulsbit_ecg.device.session import download
+from checkmate_pulsbit_ecg.dsp.filters import PROFILES
+from checkmate_pulsbit_ecg.export import export_recordings
 
 from .test_archive import _device
 
@@ -99,7 +99,7 @@ def test_export_unknown_format(archive, tmp_path):
 def test_edf_exact_length(tmp_path, n):
     import datetime as dt
 
-    from ekg_archiv.export.edf import write_edf
+    from checkmate_pulsbit_ecg.export.edf import write_edf
 
     x = (np.arange(n) % 500 - 250).astype("<i2")
     write_edf(tmp_path / "t.edf", x, 250, formats.MV_PER_LSB, dt.datetime(2026, 12, 9, 15, 50, 26), None, "dev")
@@ -111,7 +111,7 @@ def test_edf_exact_length(tmp_path, n):
 
 @pytest.mark.parametrize("seconds", [30, 60, 300])
 def test_edf_wfdb_all_device_lengths(tmp_path, seconds):
-    from ekg_archiv.export.edf import MAX_RECORD_BYTES, record_samples
+    from checkmate_pulsbit_ecg.export.edf import MAX_RECORD_BYTES, record_samples
 
     from .synth import dlc_record, ecg_file
 

@@ -3,67 +3,67 @@
 <context>
     <name>ExportDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="107" />
+        <location filename="../gui/dialogs.py" line="113" />
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="116" />
+        <location filename="../gui/dialogs.py" line="122" />
         <source>Selected recordings (%1)</source>
         <translation>Ausgewählte Aufnahmen (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="117" />
+        <location filename="../gui/dialogs.py" line="123" />
         <source>All recordings in the list (%1)</source>
         <translation>Alle Aufnahmen der Liste (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="118" />
+        <location filename="../gui/dialogs.py" line="124" />
         <source>Entire archive (%1)</source>
         <translation>Gesamtes Archiv (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="126" />
+        <location filename="../gui/dialogs.py" line="132" />
         <source>Recordings:</source>
         <translation>Aufnahmen:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="131" />
+        <location filename="../gui/dialogs.py" line="137" />
         <source>Original files</source>
         <translation>Originaldateien</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="138" />
+        <location filename="../gui/dialogs.py" line="144" />
         <source>Formats:</source>
         <translation>Formate:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="140" />
+        <location filename="../gui/dialogs.py" line="146" />
         <source>Apply display filter (%1)</source>
         <translation>Anzeigefilter anwenden (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="142" />
+        <location filename="../gui/dialogs.py" line="148" />
         <source>Signal:</source>
         <translation>Signal:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="148" />
+        <location filename="../gui/dialogs.py" line="154" />
         <source>Choose …</source>
         <translation>Auswählen …</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="152" />
+        <location filename="../gui/dialogs.py" line="158" />
         <source>Target folder:</source>
         <translation>Zielordner:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="154" />
+        <location filename="../gui/dialogs.py" line="160" />
         <source>Exports contain health data. Original files are never filtered.</source>
         <translation>Exporte enthalten Gesundheitsdaten. Originaldateien werden nie gefiltert.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="163" />
+        <location filename="../gui/dialogs.py" line="169" />
         <source>Target folder</source>
         <translation>Zielordner</translation>
     </message>
@@ -378,47 +378,47 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>PersonsDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="183" />
+        <location filename="../gui/dialogs.py" line="189" />
         <source>Persons</source>
         <translation>Personen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="186" />
+        <location filename="../gui/dialogs.py" line="192" />
         <source>Device users A and B are created automatically. Give them names here, or keep the default names.</source>
         <translation>Die Gerätebenutzer A und B werden automatisch angelegt. Hier können Sie ihnen Namen geben oder die Standardnamen behalten.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="194" />
+        <location filename="../gui/dialogs.py" line="200" />
         <source>Rename …</source>
         <translation>Umbenennen …</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="194" />
+        <location filename="../gui/dialogs.py" line="200" />
         <source>New person …</source>
         <translation>Neue Person …</translation>
     </message>
     <message numerus="yes">
-        <location filename="../gui/dialogs.py" line="211" />
+        <location filename="../gui/dialogs.py" line="217" />
         <source>%n recording(s)</source>
         <translation><numerusform>%n Aufnahme</numerusform><numerusform>%n Aufnahmen</numerusform></translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="222" />
+        <location filename="../gui/dialogs.py" line="228" />
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="222" />
+        <location filename="../gui/dialogs.py" line="228" />
         <source>Name (empty = default name):</source>
         <translation>Name (leer = Standardname):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="229" />
+        <location filename="../gui/dialogs.py" line="235" />
         <source>New person</source>
         <translation>Neue Person</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="229" />
+        <location filename="../gui/dialogs.py" line="235" />
         <source>Name:</source>
         <translation>Name:</translation>
     </message>
@@ -426,32 +426,37 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>QMessageBox</name>
     <message>
-        <location filename="../gui/dialogs.py" line="34" />
+        <location filename="../gui/dialogs.py" line="40" />
         <source>This program is an experimental hobby project. It is not a medical device, is not certified and must not be used for diagnosis or treatment decisions. Device findings and any analyses are hints only. If you have symptoms, consult a doctor.</source>
         <translation>Dieses Programm ist ein experimentelles Hobbyprojekt. Es ist kein Medizinprodukt, nicht zertifiziert und darf nicht für Diagnose- oder Behandlungsentscheidungen verwendet werden. Gerätebefunde und etwaige Auswertungen sind nur Hinweise. Bei Beschwerden wenden Sie sich an eine Ärztin oder einen Arzt.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="37" />
+        <location filename="../gui/dialogs.py" line="43" />
         <source>I understand</source>
         <translation>Verstanden</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="38" />
+        <location filename="../gui/dialogs.py" line="44" />
         <source>Quit</source>
         <translation>Beenden</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="349" />
+        <location filename="../gui/dialogs.py" line="355" />
         <source>Reads, archives and displays single-lead ECGs of a Checkme Plus device.</source>
         <translation>Liest, archiviert und zeigt Einkanal-EKGs eines Checkme-Plus-Geräts.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="350" />
+        <location filename="../gui/dialogs.py" line="356" />
         <source>License: GNU General Public License v3.0 or later.</source>
         <translation>Lizenz: GNU General Public License v3.0 oder neuer.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="352" />
+        <location filename="../gui/dialogs.py" line="357" />
+        <source>For the device “Checkme Plus” (USB device type 53 / Bluetooth name “Pulsebit ####”). Other models are not supported.</source>
+        <translation>Für das Gerät „Checkme Plus“ (USB-Gerätetyp 53 / Bluetooth-Name „Pulsebit ####“). Andere Modelle werden nicht unterstützt.</translation>
+    </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="361" />
         <source>About %1</source>
         <translation>Über %1</translation>
     </message>
@@ -459,22 +464,22 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>ReadDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="51" />
+        <location filename="../gui/dialogs.py" line="57" />
         <source>Read device</source>
         <translation>Gerät auslesen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="56" />
+        <location filename="../gui/dialogs.py" line="62" />
         <source>Connect the cable and switch on &lt;b&gt;USB mode&lt;/b&gt; on the device. The program waits until the device answers.</source>
         <translation>Kabel anschließen und am Gerät den &lt;b&gt;USB-Modus&lt;/b&gt; einschalten. Das Programm wartet, bis das Gerät antwortet.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="59" />
+        <location filename="../gui/dialogs.py" line="65" />
         <source>Switch on &lt;b&gt;Bluetooth&lt;/b&gt; on the device. The program searches for “Pulsebit …”.</source>
         <translation>Am Gerät &lt;b&gt;Bluetooth&lt;/b&gt; einschalten. Das Programm sucht nach „Pulsebit …“.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="80" />
+        <location filename="../gui/dialogs.py" line="86" />
         <source>Cancelling …</source>
         <translation>Breche ab …</translation>
     </message>
@@ -676,87 +681,87 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>ReportDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="240" />
+        <location filename="../gui/dialogs.py" line="246" />
         <source>Doctor's report (PDF)</source>
         <translation>Arztbericht (PDF)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="249" />
+        <location filename="../gui/dialogs.py" line="255" />
         <source>Detailed: header and complete curve for each recording</source>
         <translation>Ausführlich: Kopf und vollständige Kurve je Aufnahme</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="250" />
+        <location filename="../gui/dialogs.py" line="256" />
         <source>Compact: one line and the first 10 s per recording</source>
         <translation>Kompakt: eine Zeile und die ersten 10 s je Aufnahme</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="251" />
+        <location filename="../gui/dialogs.py" line="257" />
         <source>Trend: table of the device measurements</source>
         <translation>Verlauf: Tabelle der Messwerte des Geräts</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="258" />
+        <location filename="../gui/dialogs.py" line="264" />
         <source>Append trend table</source>
         <translation>Verlaufstabelle anhängen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="260" />
+        <location filename="../gui/dialogs.py" line="266" />
         <source>Variant:</source>
         <translation>Variante:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="267" />
+        <location filename="../gui/dialogs.py" line="273" />
         <source>Selected recordings (%1)</source>
         <translation>Ausgewählte Aufnahmen (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="268" />
+        <location filename="../gui/dialogs.py" line="274" />
         <source>All recordings in the list (%1)</source>
         <translation>Alle Aufnahmen der Liste (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="269" />
+        <location filename="../gui/dialogs.py" line="275" />
         <source>Entire archive (%1)</source>
         <translation>Gesamtes Archiv (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="277" />
+        <location filename="../gui/dialogs.py" line="283" />
         <source>Recordings:</source>
         <translation>Aufnahmen:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="279" />
+        <location filename="../gui/dialogs.py" line="285" />
         <source>Apply display filter (%1)</source>
         <translation>Anzeigefilter anwenden (%1)</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="281" />
+        <location filename="../gui/dialogs.py" line="287" />
         <source>Signal:</source>
         <translation>Signal:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="287" />
+        <location filename="../gui/dialogs.py" line="293" />
         <source>Choose …</source>
         <translation>Auswählen …</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="291" />
+        <location filename="../gui/dialogs.py" line="297" />
         <source>PDF file:</source>
         <translation>PDF-Datei:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="292" />
+        <location filename="../gui/dialogs.py" line="298" />
         <source>Open after creating</source>
         <translation>Nach dem Erstellen öffnen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="296" />
+        <location filename="../gui/dialogs.py" line="302" />
         <source>Every page carries the notice that this is experimental software and not a medical device. Device findings are automatic and not a diagnosis.</source>
         <translation>Jede Seite trägt den Hinweis, dass es sich um experimentelle Software und kein Medizinprodukt handelt. Gerätebefunde sind automatisch und keine Diagnose.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="306" />
+        <location filename="../gui/dialogs.py" line="312" />
         <source>PDF file</source>
         <translation>PDF-Datei</translation>
     </message>
@@ -764,32 +769,32 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="324" />
+        <location filename="../gui/dialogs.py" line="330" />
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="329" />
+        <location filename="../gui/dialogs.py" line="335" />
         <source> backups</source>
         <translation> Backups</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="330" />
+        <location filename="../gui/dialogs.py" line="336" />
         <source>Database backups kept (one per start):</source>
         <translation>Aufbewahrte Datenbank-Backups (eines pro Start):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="332" />
+        <location filename="../gui/dialogs.py" line="338" />
         <source>System language</source>
         <translation>Systemsprache</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="335" />
+        <location filename="../gui/dialogs.py" line="341" />
         <source>Language (after restart):</source>
         <translation>Sprache (nach Neustart):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="336" />
+        <location filename="../gui/dialogs.py" line="342" />
         <source>Archive folder:</source>
         <translation>Archivordner:</translation>
     </message>
@@ -971,6 +976,11 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
         <location filename="../gui/texts.py" line="90" />
         <source>zero-phase</source>
         <translation>nullphasig</translation>
+    </message>
+    <message>
+        <location filename="../gui/texts.py" line="95" />
+        <source>“Checkme”, “Pulsebit” and “ViHealth” are trademarks of their respective owners. This project is independent and has no affiliation whatsoever with the trademark owners or manufacturers; it is not endorsed or reviewed by them.</source>
+        <translation>„Checkme“, „Pulsebit“ und „ViHealth“ sind Marken ihrer jeweiligen Inhaber. Dieses Projekt ist unabhängig und steht in keinerlei Verbindung zu den Markeninhabern oder Herstellern; es wird von ihnen weder unterstützt noch geprüft.</translation>
     </message>
 </context>
 </TS>

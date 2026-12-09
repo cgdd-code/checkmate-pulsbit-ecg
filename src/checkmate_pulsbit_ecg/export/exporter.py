@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import APP_NAME, DISCLAIMER_DE, DISCLAIMER_EN, PROJECT_URL, __version__
+from .. import APP_NAME, DISCLAIMER_DE, DISCLAIMER_EN, PROJECT_URL, TRADEMARK_DE, TRADEMARK_EN, __version__
 from ..archive import Archive
 from ..device import formats
 from ..dsp.filters import FilterSpec, apply
@@ -48,7 +48,8 @@ def _basis(row) -> str:
 
 def _program() -> dict:
     return {"name": APP_NAME, "version": __version__, "url": PROJECT_URL,
-            "disclaimer": {"de": DISCLAIMER_DE, "en": DISCLAIMER_EN}}
+            "disclaimer": {"de": DISCLAIMER_DE, "en": DISCLAIMER_EN},
+            "trademark": {"de": TRADEMARK_DE, "en": TRADEMARK_EN}}
 
 
 def export_recordings(
@@ -172,7 +173,8 @@ def export_recordings(
         f"{APP_NAME} {__version__} – {PROJECT_URL}\n\n{DISCLAIMER_DE}\n{DISCLAIMER_EN}\n\n"
         f"Export vom / exported at {created}: {len(rows)} Aufnahme(n) / recording(s).\n"
         f"Filter: {spec.describe()}\n"
-        "Die Dateien enthalten Gesundheitsdaten. / The files contain health data.\n",
+        "Die Dateien enthalten Gesundheitsdaten. / The files contain health data.\n\n"
+        f"{TRADEMARK_DE}\n{TRADEMARK_EN}\n",
         encoding="utf-8")
     res.files.append(readme)
     return res

@@ -1,11 +1,19 @@
 [project]
-name = "ekg-archiv"
-version = "0.1.0.dev0"
-description = "EKG-Archiv (Arbeitstitel): Auslesen, Archivieren und Darstellen von Einkanal-EKGs eines Checkme-Plus-Geräts. Experimentell, kein Medizinprodukt."
+name = "checkmate-pulsbit-ecg"
+version = "0.5.0"
+description = "Reads, archives, shows and exports single-lead ECGs of a Checkme Plus device (USB/Bluetooth). Experimental – not a medical device. Not affiliated with the trademark owners."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+keywords = ["ecg", "ekg", "checkme", "pulsebit", "edf", "wfdb", "bluetooth", "hid"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 dependencies = [
     "hidapi>=0.14",
     "bleak>=1.0",
@@ -14,12 +22,17 @@ dependencies = [
     "scipy>=1.11",
 ]
 
+[project.urls]
+Homepage = "https://github.com/cgdd-code/checkmate-pulsbit-ecg"
+Documentation = "https://github.com/cgdd-code/checkmate-pulsbit-ecg/blob/main/docs/GUIDE.md"
+Changelog = "https://github.com/cgdd-code/checkmate-pulsbit-ecg/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]
 
 [project.scripts]
-ekg-archiv = "ekg_archiv.cli:main"
-ekg-archiv-gui = "ekg_archiv.gui.app:main"
+checkmate-pulsbit-ecg = "checkmate_pulsbit_ecg.cli:main"
+checkmate-pulsbit-ecg-gui = "checkmate_pulsbit_ecg.gui.app:main"
 
 [dependency-groups]
 dev = [
@@ -34,7 +47,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ekg_archiv"]
+packages = ["src/checkmate_pulsbit_ecg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

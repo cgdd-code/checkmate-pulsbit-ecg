@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Guidance for coding agents (and humans) working in this repository.
+
+## What this is
+
+- **Checkmate Pulsbit ECG**: a desktop app (Python 3.12, PySide6/Qt) that reads single-lead ECGs from a **Checkme Plus**
+  (USB device type 53 “Pulsebit EX”, BLE name `Pulsebit NNNN`) over USB-HID (`hidapi`) or BLE (`bleak`), archives them
+  (SQLite + immutable originals), shows them on ECG paper, exports (original, CSV, JSON, EDF+, WFDB) and prints PDF reports.
+- `protocol/` is the **stand-alone device documentation** (German detail docs `00`–`06`, bilingual READMEs, JSON schema,
+  read-only hardware test scripts). Start with `protocol/README.md`. Product requirements (IDs `R-…`) are in
+  `docs/requirements.de.md`.
+- Only the Checkme Plus is in scope. Checkme Pro material in `protocol/` is static side analysis.
+
+## Commands
+
+```bash
+uv sync --extra gui                         # environment (.venv), Python pinned in .python-version
+uv run pytest                               # all tests; GUI tests run offscreen (QT_QPA_PLATFORM=offscreen)
+uv run checkmate-pulsbit-ecg-gui            # GUI
+uv run checkmate-pulsbit-ecg --help         # CLI
+uv run python tools/update_translations.py  # after changing UI strings: lupdate + lrelease
+```
+
+Optional test against real device files kept outside the repo:
+`CHECKMATE_PULSBIT_ECG_TESTDATA=<folder with 1dlc.dat + recordings> uv run pytest`.
+
+## Code map
+
+| Module | Role |
+|---|---|
+| `protocol/` (package) | CRC-8, USB AC frames, BLE AA/55 frames + reassembly |
+| `device/formats.py` | parsers: `1dlc.dat`, `usr.dat`, waveform file (44-byte header), measureMode, result bits, plausibility |
+| `device/link.py`, `device/session.py` | `UsbLink`/`BleLink` with one async interface; one download session |
+| `archive/store.py` | SQLite schema, blob store (SHA-256), persons, assignment history, backups |
+| `dsp/filters.py` | switchable zero-phase filters, profiles |
+| `export/` | exporter + own EDF+ and WFDB writers |
+| `gui/` | Qt UI; `paper.py` draws ECG paper in mm for screen **and** PDF (`report.py`) |
+| `i18n/` | Qt `.ts` (source) and `.qm` (compiled) translations |
+
+## Rules
+
+- **Not a medical device.** Keep the disclaimer visible (first-start dialog, title/status bar, every report page and
+  export). Automatic analyses are “hints”, never “diagnosis”.
+- **Trademarks:** keep the no-affiliation notice (README, About dialog, exports). Do not use vendor logos.
+- **Device safety:** only read commands. The single write command is setting the clock (BLE `PARA_SYNC`/`SetTIME`),
+  and only after the user confirms. Never add delete/firmware/config commands.
+- **USB session rule:** exactly one ping per activation, files back to back, heartbeat `0x06` (~1 s) in pauses,
+  end with `0x04`. A second ping ends the session.
+- **Health data:** never commit real recordings, archives or exports (`.gitignore` covers `*.dat`, `*.sqlite`,
+  `work/`, `device_data/`). Tests use `tests/synth.py`. Anonymise serial numbers and measurements in docs.
+- **No fixed recording length:** 30 s, 60 s, 5 min (5 min only with cable electrodes); samples = nominal × 250 + 1.
+- **Translations:** source strings are English. `pyside6-lupdate` only finds literal `self.tr("…")` /
+  `QCoreApplication.translate("Ctx", "…")` – not aliases and not calls inside f-strings. A test fails if the German
+  translation is incomplete.
+- **Windows:** keep paths with `pathlib`, no shell-specific code; `.gitattributes` keeps LF (CRLF for `.ps1`).
+- Original data are immutable; filters only create new arrays. Archive schema changes need a migration
+  (`SCHEMA_VERSION` in `archive/store.py`).
+
+## Protocol documentation conventions (`protocol/`)
+
+- Docs are German, numbered `00`–`06`. Every fact has a citation: `[SRC-AND: file:line]` (ViHealth 2.75.71, jadx),
+  `[SRC-WIN: exe | 0xVA]` (Checkme Browser Pro 2.5.0, radare2), `[HW-USB: date]` / `[HW-BLE: date]` (hardware).
+  Unverified items are `[HYPOTHESE]` and listed in `05` §2; when proven, move them to “Geschlossen”.
+- Disassembly/decompiled code is not ground truth for runtime values; confirm with a hardware capture.
+- Document encryption but never bypass it. Never redistribute vendor binaries or decompiled code.
+- To re-check citations, obtain the vendor apps yourself and regenerate a local, git-ignored `work/` folder
+  (jadx, apktool, innoextract, radare2):
+
+```bash
+unzip -oq ViHealth_2.75.71_APKPure.xapk -d work/xapk
+jadx -d work/vihealth_src --no-res work/xapk/com.viatom.vihealth.apk
+innoextract -e -d work/windows_src checkme_browser_pro_setup_v2.5.0_signed.exe
+r2 -q -e bin.cache=true -c 'aaa; s 0x462d10; pdf' "work/windows_src/app/Checkme Browser Pro.exe"
+```
+
+## Versioning
+
+Semantic versioning, `0.x` while experimental. Version string in `src/checkmate_pulsbit_ecg/__init__.py` and
+`pyproject.toml`; every notable change goes into `CHANGELOG.md`; releases are git tags `vX.Y.Z`.

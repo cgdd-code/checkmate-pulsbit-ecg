@@ -1,8 +1,8 @@
 import pytest
 
-from ekg_archiv.protocol import ProtocolError
-from ekg_archiv.protocol import ble, usb
-from ekg_archiv.protocol.crc8 import crc8
+from checkmate_pulsbit_ecg.protocol import ProtocolError
+from checkmate_pulsbit_ecg.protocol import ble, usb
+from checkmate_pulsbit_ecg.protocol.crc8 import crc8
 
 
 def test_crc8_check_value():

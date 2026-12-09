@@ -7,9 +7,9 @@ Die Oberfläche ist im Quelltext englisch; Deutsch ist die erste Übersetzung. W
 
 ```bash
 uv sync --extra gui
-uv run python tools/update_translations.py fr        # legt src/ekg_archiv/i18n/ekg_archiv_fr.ts an
-uv run pyside6-linguist src/ekg_archiv/i18n/ekg_archiv_fr.ts   # übersetzen, speichern
-uv run python tools/update_translations.py fr        # erzeugt ekg_archiv_fr.qm
+uv run python tools/update_translations.py fr        # legt src/checkmate_pulsbit_ecg/i18n/checkmate_pulsbit_ecg_fr.ts an
+uv run pyside6-linguist src/checkmate_pulsbit_ecg/i18n/checkmate_pulsbit_ecg_fr.ts   # übersetzen, speichern
+uv run python tools/update_translations.py fr        # erzeugt checkmate_pulsbit_ecg_fr.qm
 ```
 
 Die Sprache wird unter **Einstellungen → Sprache** gewählt (oder automatisch nach der Systemsprache).

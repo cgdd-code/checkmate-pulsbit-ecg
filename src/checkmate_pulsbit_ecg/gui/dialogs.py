@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QThread
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QThread
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
@@ -20,6 +20,12 @@ from . import texts
 from .worker import ReadWorker
 
 DISCLAIMER_VERSION = "1"
+
+
+def _desktop() -> Path:
+    """Schreibtisch des Nutzers (unter Windows ggf. in OneDrive), sonst das Benutzerverzeichnis."""
+    loc = QStandardPaths.writableLocation(QStandardPaths.DesktopLocation)
+    return Path(loc) if loc else Path.home()
 
 
 def ensure_disclaimer_accepted(parent: QWidget | None, settings: QSettings) -> bool:
@@ -144,7 +150,7 @@ class ExportDialog(QDialog):
         dir_box = QWidget()
         dl = QHBoxLayout(dir_box)
         dl.setContentsMargins(0, 0, 0, 0)
-        self.target = QLineEdit(str(Path.home() / "Desktop" / f"ekg-export-{dt.datetime.now():%Y%m%d-%H%M%S}"))
+        self.target = QLineEdit(str(_desktop() / f"ecg-export-{dt.datetime.now():%Y%m%d-%H%M%S}"))
         browse = QPushButton(self.tr("Choose …"))
         browse.clicked.connect(self._browse)
         dl.addWidget(self.target, 1)
@@ -283,7 +289,7 @@ class ReportDialog(QDialog):
         file_box = QWidget()
         fl = QHBoxLayout(file_box)
         fl.setContentsMargins(0, 0, 0, 0)
-        self.target = QLineEdit(str(Path.home() / "Desktop" / f"ekg-bericht-{dt.datetime.now():%Y%m%d-%H%M%S}.pdf"))
+        self.target = QLineEdit(str(_desktop() / f"ecg-report-{dt.datetime.now():%Y%m%d-%H%M%S}.pdf"))
         browse = QPushButton(self.tr("Choose …"))
         browse.clicked.connect(self._browse)
         fl.addWidget(self.target, 1)
@@ -348,11 +354,16 @@ class SettingsDialog(QDialog):
 def show_about(parent) -> None:
     what = QMessageBox.tr("Reads, archives and displays single-lead ECGs of a Checkme Plus device.")
     lic = QMessageBox.tr("License: GNU General Public License v3.0 or later.")
+    device = QMessageBox.tr("For the device “Checkme Plus” (USB device type 53 / Bluetooth name “Pulsebit ####”). "
+                            "Other models are not supported.")
+    trademark = texts.trademark()
     QMessageBox.about(
         parent, QMessageBox.tr("About %1").replace("%1", APP_NAME),
         f"<h3>{APP_NAME} {__version__}</h3>"
         f"<p><b>{texts.disclaimer()}</b></p>"
         f"<p>{what}</p>"
+        f"<p>{device}</p>"
+        f"<p><small>{trademark}</small></p>"
         f"<p><a href='{PROJECT_URL}'>{PROJECT_URL}</a></p>"
         f"<p>{lic}</p>",
     )

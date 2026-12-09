@@ -3,11 +3,11 @@ import datetime as dt
 
 import pytest
 
-from ekg_archiv.archive import Archive
-from ekg_archiv.device import formats
-from ekg_archiv.device.link import DeviceInfo
-from ekg_archiv.device.session import download
-from ekg_archiv.protocol import DeviceFileNotFound
+from checkmate_pulsbit_ecg.archive import Archive
+from checkmate_pulsbit_ecg.device import formats
+from checkmate_pulsbit_ecg.device.link import DeviceInfo
+from checkmate_pulsbit_ecg.device.session import download
+from checkmate_pulsbit_ecg.protocol import DeviceFileNotFound
 
 from .synth import dlc_record, ecg_file, users_file
 
@@ -122,3 +122,15 @@ def test_backup_rotation(tmp_path):
     for _ in range(5):
         Archive(tmp_path / "d").close()
     assert len(list((tmp_path / "d" / "backups").glob("*.sqlite"))) == 3
+
+
+def test_legacy_data_migration(tmp_path):
+    from checkmate_pulsbit_ecg.config import migrate_legacy_data
+
+    old, new = tmp_path / "ekg-archiv", tmp_path / "checkmate-pulsbit-ecg"
+    a = Archive(old)
+    a.import_download(asyncio.run(download(_device())))
+    a.close()
+    assert migrate_legacy_data(new, old) == old
+    assert len(Archive(new).recordings()) == 4 and (old / "archiv.sqlite").exists()
+    assert migrate_legacy_data(new, old) is None  # nur einmal, nichts überschreiben

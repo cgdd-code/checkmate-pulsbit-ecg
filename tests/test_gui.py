@@ -10,8 +10,8 @@ QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QSettings  # noqa: E402
 
-from ekg_archiv.archive import Archive  # noqa: E402
-from ekg_archiv.device.session import download  # noqa: E402
+from checkmate_pulsbit_ecg.archive import Archive  # noqa: E402
+from checkmate_pulsbit_ecg.device.session import download  # noqa: E402
 
 from .synth import dlc_record, ecg_file  # noqa: E402
 from .test_archive import _device  # noqa: E402
@@ -24,7 +24,7 @@ def app():
 
 @pytest.fixture
 def window(app, tmp_path):
-    from ekg_archiv.gui.main_window import MainWindow
+    from checkmate_pulsbit_ecg.gui.main_window import MainWindow
 
     a = Archive(tmp_path / "data")
     a.import_download(asyncio.run(download(_device())))
@@ -61,11 +61,11 @@ def test_filter_profile_switch(window):
 
 
 def test_german_translation_complete(app):
-    from ekg_archiv.gui.app import I18N_DIR
+    from checkmate_pulsbit_ecg.gui.app import I18N_DIR
 
-    ts = (I18N_DIR / "ekg_archiv_de.ts").read_text(encoding="utf-8")
+    ts = (I18N_DIR / "checkmate_pulsbit_ecg_de.ts").read_text(encoding="utf-8")
     assert 'type="unfinished"' not in ts
-    assert (I18N_DIR / "ekg_archiv_de.qm").exists()
+    assert (I18N_DIR / "checkmate_pulsbit_ecg_de.qm").exists()
 
 
 def test_fit_to_width(window):

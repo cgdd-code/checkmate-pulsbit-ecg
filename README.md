@@ -1,90 +1,82 @@
-# EKG-Archiv (Arbeitstitel)
+# Checkmate Pulsbit ECG
 
-> **Experimentelle Software – kein Medizinprodukt – keine ärztliche Diagnose.**
-> *Experimental software – not a medical device – not a medical diagnosis.*
+[Deutsch](README.de.md) · [User guide](docs/GUIDE.md) · [Protocol & file formats](protocol/README.md) · [Changelog](CHANGELOG.md)
 
-Liest Einkanal-EKGs eines **Checkme Plus** (USB-Gerätetyp 53, Bluetooth-Name „Pulsebit ####“) über USB oder Bluetooth LE aus
-und verwaltet sie lokal: Personen A/B frei benennbar, nachträgliche Zuordnung mit Historie, Backups beim Start.
-Geplant: Oberfläche (Qt), Kalender, Darstellung auf EKG-Papier, Arztberichte (PDF), Exporte (CSV, JSON, EDF+, WFDB),
-umschaltbare Signalfilter und eine offene Schnittstelle für automatische Analysen.
+> **Experimental software – not a medical device – not a medical diagnosis.**
+> Device findings and any analyses shown by this program are hints only. If you have symptoms, see a doctor.
 
-Projekt-URL: https://github.com/PLATZHALTER/ekg-archiv (Platzhalter)
+Desktop program (macOS, Windows) that reads single-lead ECG recordings from a **Checkme Plus** device over **USB** or
+**Bluetooth LE**, keeps them in a local archive and shows, exports and prints them.
 
-## Stand
+**Supported device:** only the **Checkme Plus** (USB device type 53, shown as “Pulsebit EX” by the vendor’s Windows app;
+Bluetooth name `Pulsebit NNNN`; tested with firmware V2.2). Other Checkme or Pulsebit models are not supported.
 
-| Baustein | Stand |
+> **No affiliation.** “Checkme”, “Pulsebit” and “ViHealth” are trademarks of their respective owners. This project is
+> independent and has no affiliation whatsoever with the trademark owners or manufacturers; it is not endorsed or
+> reviewed by them.
+
+## Features
+
+- Read the device over USB or Bluetooth; only new recordings are fetched, duplicates and conflicts are detected.
+- Single-user and two-user mode (A/B). Name the users freely, assign recordings later (one by one or in bulk),
+  re-assign wrongly attributed recordings; every change is logged with a timestamp.
+- List, calendar (pick single days), period and person filters.
+- ECG on millimetre paper (25 mm/s, 10 mm/mV, calibration pulse); switchable zero-phase filters
+  (high-pass, median baseline, low-pass, 50/60 Hz notch, smoothing).
+- Recording lengths 30 s, 60 s and 5 min.
+- Exports: original device files, CSV, JSON, EDF+, WFDB – for one recording, a selection, a period or everything.
+- PDF reports for the doctor: detailed, compact, trend table – A4 landscape, true scale.
+- Local SQLite archive with immutable original files, automatic backups on every start (number configurable).
+- English and German user interface; more languages can be added without code changes ([TRANSLATING.md](TRANSLATING.md)).
+- Command line interface for scripting.
+
+Planned: an open interface for automatic rhythm analysis (as hints, never as diagnosis).
+
+## Quick start
+
+```bash
+# macOS / Linux
+./scripts/setup.sh
+uv run checkmate-pulsbit-ecg-gui
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+uv run checkmate-pulsbit-ecg-gui
+```
+
+Details, Bluetooth permissions and troubleshooting: [docs/GUIDE.md](docs/GUIDE.md).
+
+## Status
+
+| Part | State |
 |---|---|
-| Protokoll USB/BLE, CRC-8 | fertig, getestet |
-| Dateiformate (`1dlc.dat`, `usr.dat`, Wellenform) | fertig, mit echten Aufnahmen geprüft |
-| Auslesen USB/BLE | fertig, am Gerät erprobt: USB und BLE, Voll- und Folgeauslesen, Ergebnisse byte-identisch |
-| Archiv (SQLite + Originaldateien, Personen, Zuordnung, Historie, Backups) | fertig, getestet |
-| Signalfilter (Hochpass, Median-Grundlinie, Tiefpass, Netzfilter, Glättung; Profile) | fertig, getestet |
-| Exporte (Original, CSV, JSON, EDF+, WFDB) | fertig, EDF+/WFDB mit pyedflib/wfdb gegengeprüft |
-| Kommandozeile | vorläufig |
-| Oberfläche (PySide6): Auslesen, Liste, Kalender, Personen/Zuordnung, EKG-Papier mit Filtern, Export | erste Fassung |
-| Übersetzungen Deutsch/Englisch (Qt `.ts`, erweiterbar, siehe [TRANSLATING.md](TRANSLATING.md)) | fertig |
-| Aufnahmedauer 30 s / 60 s / 5 min | unterstützt (60 s / 5 min noch ohne echte Aufnahme) |
-| PDF-Arztberichte (ausführlich, kompakt, Verlauf; A4 quer, 25 mm/s, 10 mm/mV) | fertig |
-| Analyse-Schnittstelle für automatische Auswertung | offen |
+| USB and Bluetooth protocol, file formats | done, tested on the device (macOS) |
+| Archive, persons, assignment history, backups | done |
+| Filters, exports, PDF reports | done |
+| User interface (PySide6/Qt) | first version |
+| Windows | tests run in CI; **not yet tested with the device** |
+| 60 s / 5 min recordings | supported, not yet verified with a real recording |
+| Analysis interface | planned |
 
-## Installation (Entwicklung)
+## Repository layout
 
-```bash
-brew install uv hidapi        # macOS
-uv sync
-uv run pytest
-```
+| Path | Content |
+|---|---|
+| `src/checkmate_pulsbit_ecg/` | application (protocol, device, archive, dsp, export, gui) |
+| `tests/` | tests (synthetic data only) |
+| `protocol/` | **stand-alone** documentation of the device, protocols and file formats – for anyone writing their own software |
+| `docs/` | user guide (EN/DE), requirements |
+| `scripts/` | setup scripts for macOS/Linux and Windows |
+| `tools/` | developer tools (translations) |
 
-## Oberfläche starten
+## Data protection
 
-```bash
-uv sync --extra gui
-uv run ekg-archiv-gui
-```
+Recordings are health data. The program stores them only locally. Never commit real device data to a repository;
+tests use synthetic data.
 
-Beim ersten Start muss der Hinweis „experimentell, kein Medizinprodukt“ bestätigt werden.
+## License
 
-## Kommandozeile
-
-```bash
-uv run ekg-archiv read --usb          # am Gerät den USB-Modus einschalten
-uv run ekg-archiv read --ble          # am Gerät Bluetooth einschalten
-uv run ekg-archiv list
-uv run ekg-archiv persons
-uv run ekg-archiv rename-person 1 "Name"
-uv run ekg-archiv assign --to 1 --unassigned       # Einzelbetrieb-Aufnahmen zuordnen
-uv run ekg-archiv history <record_uuid>
-uv run ekg-archiv set-backups 20
-uv run ekg-archiv export --all --out ~/Desktop/ekg-export                 # alles, alle Formate, roh
-uv run ekg-archiv export --person 1 --from 2026-12-01 --to 2026-12-31 \
-    --format csv edf --filter monitor --out ~/Desktop/ekg-dezember
-uv run ekg-archiv export --day 2026-12-09 --out ~/Desktop/ekg-tag
-uv run ekg-archiv report --person 1 --from 2026-12-01 --to 2026-12-31 --variant detailed --trend \
-    --out ~/Desktop/ekg-bericht.pdf                                       # PDF-Arztbericht
-```
-
-Filterprofile: `raw` (Standard), `monitor` (0,5–40 Hz + 50 Hz), `diagnostic` (0,05–100 Hz + 50 Hz).
-Gefiltert werden nur CSV/EDF+/WFDB; die Originaldateien und die Rohsamples im JSON bleiben unverändert.
-Jeder Export enthält `LIESMICH.txt` und `export_manifest.json` mit Programmversion, Filter und Hinweistext.
-
-Archivordner: macOS `~/Library/Application Support/ekg-archiv`, Windows `%LOCALAPPDATA%\ekg-archiv`
-(oder `--data-dir` bzw. `EKG_ARCHIV_DATA`).
-
-### USB-Hinweis
-
-Das Gerät beendet den USB-Modus nach jeder Sitzung. Das Programm wartet, bis das Gerät antwortet, holt alles in einem
-Durchgang und beendet die Sitzung. Für das nächste Auslesen den USB-Modus am Gerät erneut einschalten.
-
-## Testdaten
-
-Die Tests nutzen künstliche Daten. Echte Aufnahmen sind Gesundheitsdaten und gehören **nie** ins Repository.
-Optionaler Test mit lokalen Gerätedateien: `EKG_ARCHIV_TESTDATA=<Ordner mit 1dlc.dat> uv run pytest`.
-
-## Grundlage
-
-Protokoll- und Formatbeschreibung: separates Analyseprojekt (docs/00–07), dort auch die Anforderungen (`R-…`).
-Es werden keine Hersteller-Binaries weitergegeben. Schreibend ist nur „Uhr stellen“ (`read --ble --set-time`).
-
-## Lizenz
-
-GPL-3.0-or-later, siehe [LICENSE](LICENSE).
+GPL-3.0-or-later, see [LICENSE](LICENSE). The documentation in `protocol/` is part of this repository and shares its
+license.

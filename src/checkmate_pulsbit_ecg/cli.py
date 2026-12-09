@@ -1,15 +1,15 @@
-"""Kommandozeile für EKG-Archiv (vorläufig, bis die Oberfläche steht).
+"""Kommandozeile für Checkmate Pulsbit ECG (Skripte, Tests; die Oberfläche bietet dasselbe).
 
 Beispiele:
-  ekg-archiv read --usb              # USB-Modus am Gerät einschalten, dann alles Neue holen
-  ekg-archiv read --ble [--set-time] # Bluetooth am Gerät einschalten
-  ekg-archiv list
-  ekg-archiv persons
-  ekg-archiv rename-person 1 "Erika"
-  ekg-archiv assign --to 1 --unassigned
-  ekg-archiv assign --to 2 <record_uuid> ...
-  ekg-archiv history <record_uuid>
-  ekg-archiv set-backups 20
+  checkmate-pulsbit-ecg read --usb              # USB-Modus am Gerät einschalten, dann alles Neue holen
+  checkmate-pulsbit-ecg read --ble [--set-time] # Bluetooth am Gerät einschalten
+  checkmate-pulsbit-ecg list
+  checkmate-pulsbit-ecg persons
+  checkmate-pulsbit-ecg rename-person 1 "Erika"
+  checkmate-pulsbit-ecg assign --to 1 --unassigned
+  checkmate-pulsbit-ecg assign --to 2 <record_uuid> ...
+  checkmate-pulsbit-ecg history <record_uuid>
+  checkmate-pulsbit-ecg set-backups 20
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import APP_ID, APP_NAME, DISCLAIMER_DE, __version__
 from .archive import Archive
-from .config import default_data_dir
+from .config import default_data_dir, migrate_legacy_data
 from .device import formats
 
 
@@ -238,6 +238,10 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
     _p(DISCLAIMER_DE)
+    if args.data_dir is None:
+        old = migrate_legacy_data(default_data_dir())
+        if old:
+            _p(f"Archiv der Vorgängerversion übernommen (kopiert) aus {old}")
     archive = Archive(args.data_dir or default_data_dir())
     try:
         if args.cmd == "read":

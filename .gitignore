@@ -3,7 +3,13 @@ __pycache__/
 *.pyc
 .pytest_cache/
 dist/
-# Gerätedaten sind Gesundheitsdaten – nie einchecken
+build/
+.DS_Store
+# Gerätedaten, Archive, Exporte sind Gesundheitsdaten – nie einchecken / health data – never commit
 *.dat
 *.sqlite
+*.edf
+work/
 device_data/
+ecg-export-*/
+ecg-report-*.pdf

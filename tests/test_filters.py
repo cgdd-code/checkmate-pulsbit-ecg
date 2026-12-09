@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from ekg_archiv.dsp.filters import PROFILES, FilterSpec, apply
+from checkmate_pulsbit_ecg.dsp.filters import PROFILES, FilterSpec, apply
 
 FS = 250
 

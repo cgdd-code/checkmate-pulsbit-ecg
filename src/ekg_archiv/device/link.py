@@ -178,6 +178,14 @@ class UsbLink:
 # =========================================================================== BLE
 
 
+def _ble_version(v) -> str | None:
+    """BLE meldet "020200", USB 2.2 → einheitlich "2.2" (Original bleibt in ``raw``)."""
+    s = str(v or "")
+    if len(s) == 6 and s.isdigit():
+        return f"{int(s[0:2])}.{int(s[2:4])}"
+    return s or None
+
+
 class BleLink:
     """BLE-Sitzung. Erzeugen mit :meth:`connect`."""
 
@@ -249,7 +257,7 @@ class BleLink:
         return DeviceInfo(
             transport="ble",
             serial=str(info.get("SN", "")),
-            firmware=info.get("SoftwareVer"),
+            firmware=_ble_version(info.get("SoftwareVer")),
             model=info.get("Model"),
             device_type=None,
             raw=info,

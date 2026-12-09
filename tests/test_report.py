@@ -1,11 +1,12 @@
 """PDF-Berichte: alle Varianten, alle Aufnahmelängen, Seitenzahlen, Hinweistext."""
 
 import asyncio
-import os
 
 import pytest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from checkmate_pulsbit_ecg.config import use_headless_qt_if_needed  # noqa: E402
+
+use_headless_qt_if_needed()
 pytest.importorskip("PySide6.QtPdf")
 
 from PySide6.QtPdf import QPdfDocument  # noqa: E402

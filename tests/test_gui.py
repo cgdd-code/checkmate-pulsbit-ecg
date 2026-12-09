@@ -1,11 +1,12 @@
-"""Rauchtest der Oberfläche ohne Bildschirm (QT_QPA_PLATFORM=offscreen)."""
+"""Rauchtest der Oberfläche (unter Linux ohne Bildschirm mit QT_QPA_PLATFORM=offscreen)."""
 
 import asyncio
-import os
 
 import pytest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from checkmate_pulsbit_ecg.config import use_headless_qt_if_needed  # noqa: E402
+
+use_headless_qt_if_needed()
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QSettings  # noqa: E402

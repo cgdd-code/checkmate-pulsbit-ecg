@@ -46,13 +46,13 @@ def test_export_all_formats(archive, tmp_path):
     re.close()
 
     # CSV
-    lines = (d / "csv" / f"{basis}.csv").read_text().splitlines()
+    lines = (d / "csv" / f"{basis}.csv").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "time_s,raw,mv" and len(lines) == 7501
     t, raw, mv = lines[1].split(",")
     assert int(raw) == ecg.samples[0] and float(mv) == pytest.approx(ecg.millivolts[0], abs=1e-4)
 
     # JSON
-    j = json.loads((d / "json" / f"{basis}.json").read_text())
+    j = json.loads((d / "json" / f"{basis}.json").read_text(encoding="utf-8"))
     assert j["person"] == "Erika Muster" and j["device_user_slot"] == "A"
     assert j["program"]["disclaimer"]["de"].startswith("Experimentelle Software")
     assert len(j["samples_raw"]) == 7500 and j["assignment_history"][0]["source"] == "device"
@@ -72,9 +72,9 @@ def test_export_all_formats(archive, tmp_path):
     assert np.allclose(rec.p_signal[:, 0], ecg.millivolts, atol=1e-6)
     assert any("not a medical device" in c for c in rec.comments)
 
-    m = json.loads((d / "export_manifest.json").read_text())
+    m = json.loads((d / "export_manifest.json").read_text(encoding="utf-8"))
     assert m["count"] == 4 and m["filter"]["description"] == "raw (no filter)"
-    assert "kein Medizinprodukt" in (d / "LIESMICH.txt").read_text()
+    assert "kein Medizinprodukt" in (d / "LIESMICH.txt").read_text(encoding="utf-8")
 
 
 def test_export_filtered_keeps_original(archive, tmp_path):
@@ -86,7 +86,7 @@ def test_export_filtered_keeps_original(archive, tmp_path):
     rec = wfdb.rdrecord(str(next((d / "wfdb").glob("*.hea")).with_suffix("")))
     assert not np.allclose(rec.p_signal[:, 0], archive.ecg(row["record_uuid"]).millivolts, atol=1e-3)
     assert any("high-pass 0.5 Hz" in c for c in rec.comments)
-    j = json.loads(next((d / "json").glob("*.json")).read_text())
+    j = json.loads(next((d / "json").glob("*.json")).read_text(encoding="utf-8"))
     assert j["filter"]["spec"]["notch_hz"] == 50
 
 
@@ -128,6 +128,6 @@ def test_edf_wfdb_all_device_lengths(tmp_path, seconds):
         assert np.array_equal(e.readSignal(0, digital=True), ecg.samples)
     rec = wfdb.rdrecord(str(next((res.directory / "wfdb").glob("*.hea")).with_suffix("")))
     assert rec.sig_len == n
-    j = json.loads(next((res.directory / "json").glob("*.json")).read_text())
+    j = json.loads(next((res.directory / "json").glob("*.json")).read_text(encoding="utf-8"))
     assert j["nominal_duration_s"] == seconds and j["duration_s"] == pytest.approx(n / 250)
     a.close()

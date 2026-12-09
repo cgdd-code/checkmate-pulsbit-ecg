@@ -150,9 +150,9 @@ def _add_selection(sp) -> None:
 
 
 def _report(archive: Archive, args) -> int:
-    import os
+    from .config import use_headless_qt_if_needed
 
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    use_headless_qt_if_needed()
     from PySide6.QtGui import QGuiApplication
 
     from .dsp.filters import PROFILES

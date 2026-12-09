@@ -16,7 +16,7 @@ Guidance for coding agents (and humans) working in this repository.
 
 ```bash
 uv sync --extra gui                         # environment (.venv), Python pinned in .python-version
-uv run pytest                               # all tests; GUI tests run offscreen (QT_QPA_PLATFORM=offscreen)
+uv run pytest                               # all tests; GUI tests use QT_QPA_PLATFORM=offscreen only on Linux without a display
 uv run checkmate-pulsbit-ecg-gui            # GUI
 uv run checkmate-pulsbit-ecg --help         # CLI
 uv run python tools/update_translations.py  # after changing UI strings: lupdate + lrelease

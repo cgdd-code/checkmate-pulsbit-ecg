@@ -12,6 +12,17 @@ DATA_ENV = "CHECKMATE_PULSBIT_ECG_DATA"
 LEGACY_DATA_ENV = "EKG_ARCHIV_DATA"
 
 
+def use_headless_qt_if_needed() -> None:
+    """Ohne Bildschirm (Linux ohne X11/Wayland) die Qt-Plattform „offscreen“ wählen.
+
+    Nicht unter Windows/macOS: Dort lädt „offscreen“ keine Systemschriften, PDFs hätten dann keinen Text.
+    """
+    import sys
+
+    if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
 def default_data_dir() -> Path:
     env = os.environ.get(DATA_ENV) or os.environ.get(LEGACY_DATA_ENV)
     if env:

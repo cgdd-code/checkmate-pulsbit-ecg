@@ -5,6 +5,8 @@ Varianten:
   und die ganze Kurve in 10-s-Zeilen, bei Bedarf über mehrere Seiten (30 s = 3 Zeilen, 5 min = 30 Zeilen).
 - ``compact``: je Aufnahme eine Kopfzeile und die ersten 10 s, mehrere Aufnahmen pro Seite.
 - ``trend``: Tabelle der Messwerte aller gewählten Aufnahmen.
+Optional die gespeicherten Ergebnisse der automatischen Analyse (Hinweis, keine Diagnose, mit Engine und Version) und
+die R-Zacken-Markierungen der ersten Engine.
 A4 quer, Papier im Originalmaßstab 25 mm/s und 10 mm/mV. Jede Seite trägt den Hinweis „kein Medizinprodukt“.
 Benötigt eine QGuiApplication (Schriften); Texte über die aktive Qt-Übersetzung.
 """
@@ -12,9 +14,10 @@ Benötigt eine QGuiApplication (Schriften); Texte über die aktive Qt-Übersetzu
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import QCoreApplication, QMarginsF, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen
 
@@ -36,6 +39,7 @@ CONTENT_W = PAGE_W - M_L - M_R
 def _lbl(key: str) -> str:
     """Beschriftungen, die in f-Strings stehen (pyside6-lupdate findet Aufrufe in f-Strings nicht)."""
     return {
+        "Auto": QCoreApplication.translate("Report", "automatic analysis (hint)"),
         "Device": QCoreApplication.translate("Report", "Device"),
         "HR": QCoreApplication.translate("Report", "HR"),
         "Person": QCoreApplication.translate("Report", "Person"),
@@ -52,6 +56,11 @@ class _Rec:
     mv: object
     device: dict
     person: str
+    analyses: list = field(default_factory=list)  # AnalysisResult, Reihenfolge der Registry
+
+    @property
+    def beats(self):
+        return self.analyses[0].beats if self.analyses else None
 
 
 class _Doc:
@@ -94,11 +103,11 @@ class _Doc:
         self.p.setPen(pen)
         self.p.drawLine(QPointF(x0 * self.k, y0 * self.k), QPointF(x1 * self.k, y1 * self.k))
 
-    def strips(self, x, y, mv, fs, first_row, rows) -> None:
+    def strips(self, x, y, mv, fs, first_row, rows, beats=None) -> None:
         self.p.save()
         self.p.scale(self.k, self.k)
         paper.paint_strips(self.p, QPointF(x, y), mv, fs, row_height_mm=ROW_H, first_row=first_row, rows=rows,
-                           screen=False)
+                           screen=False, beats=None if beats is None else np.asarray(beats))
         self.p.restore()
 
     @property
@@ -151,6 +160,23 @@ def _device(r: _Rec) -> str:
     return QCoreApplication.translate("Report", "Checkme Plus · SN %1 · firmware %2").replace("%1", d["serial"]).replace("%2", d["firmware"] or "?")
 
 
+def _analysis_lines(r: _Rec) -> str:
+    """Je Engine eine Zeile: Name, Version, Hinweise, wichtigste Kennzahlen."""
+    t_marked = QCoreApplication.translate("Report", "R peaks marked")
+    t_beats = QCoreApplication.translate("Report", "%1 beats")
+    out = []
+    for i, a in enumerate(r.analyses):
+        m = a.metrics
+        vals = [t_beats.replace("%1", str(m.get("n_beats", 0)))]
+        for key, label, unit in (("hr_bpm", "HR", "/min"), ("rmssd_ms", "RMSSD", " ms"), ("qrs_ms", "QRS", " ms"),
+                                 ("qt_ms", "QT", " ms")):
+            if m.get(key) is not None:
+                vals.append(f"{label} {m[key]:.0f}{unit}")
+        mark = f" ({t_marked})" if i == 0 and r.beats else ""
+        out.append(f"{a.engine_name} {a.engine_version}{mark}: {texts.hints_summary(a)} · " + " · ".join(vals))
+    return "\n".join(out)
+
+
 def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -> float:
     e = r.ecg
     doc.text(M_L, y, CONTENT_W * 0.7, f"{title} – {r.person}", 14, bold=True)
@@ -166,7 +192,8 @@ def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -
         [(QCoreApplication.translate("Report", "Device measurements"), _measurements(e)),
          (QCoreApplication.translate("Report", "Device finding (automatic, not a diagnosis)"), _finding(e))]
         + ([(QCoreApplication.translate("Report", "Notes"), "; ".join(texts.warning_text(w) for w in e.plausibility_warnings()))]
-           if e.plausibility_warnings() else []),
+           if e.plausibility_warnings() else [])
+        + ([(texts.analysis_title(), _analysis_lines(r))] if r.analyses else []),
         [(QCoreApplication.translate("Report", "Device"), _device(r)),
          (QCoreApplication.translate("Report", "Signal"), f"{texts.filter_text(spec)} · 25 mm/s · 10 mm/mV"),
          (QCoreApplication.translate("Report", "Program"), f"{APP_NAME} {__version__}"),
@@ -199,7 +226,7 @@ def _detailed(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> Non
         while done < total:
             fit = max(1, int((doc.bottom - y) // ROW_H))
             n = min(fit, total - done)
-            doc.strips(M_L, y, r.mv, r.ecg.sample_rate_hz, done, n)
+            doc.strips(M_L, y, r.mv, r.ecg.sample_rate_hz, done, n, r.beats)
             done += n
             if done < total:
                 y = doc.new_page()
@@ -241,8 +268,10 @@ def _compact(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None
         head = (f"{_fmt_dt(r.row['recorded_at_local'])} · {r.person} · {e.duration_s:.0f} s · {e.measure_mode.lead} "
                 f"({texts.electrodes_text(e.measure_mode.electrodes)}) · "
                 + (f"{_lbl('HR')} {e.hr}/min · " if not e.diagnosis.poor_signal else "") + _finding(e))
+        if r.analyses:
+            head += f" · {_lbl('Auto')}: {texts.hints_summary(r.analyses[0])}"
         y += doc.text(M_L, y, CONTENT_W, head, 8.5, bold=True) + 0.5
-        doc.strips(M_L, y, r.mv, e.sample_rate_hz, 0, fs_rows)
+        doc.strips(M_L, y, r.mv, e.sample_rate_hz, 0, fs_rows, r.beats)
         y += ROW_H * fs_rows + 3
 
 
@@ -251,7 +280,8 @@ def _trend(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None:
     y = _overview_header(doc, y, recs, spec, QCoreApplication.translate("Report", "ECG measurements over time"))
     cols = [(QCoreApplication.translate("Report", "Date / time"), 34), (QCoreApplication.translate("Report", "Person"), 34), (QCoreApplication.translate("Report", "Duration"), 14), (QCoreApplication.translate("Report", "Lead"), 20),
             (QCoreApplication.translate("Report", "HR"), 12), ("QRS", 12), ("QT", 12), ("QTc", 12), ("ST mV", 14), ("PVCs", 11),
-            (QCoreApplication.translate("Report", "Device finding"), CONTENT_W - 175)]
+            (QCoreApplication.translate("Report", "Device finding"), (CONTENT_W - 175) / 2),
+            (QCoreApplication.translate("Report", "Automatic analysis (hint)"), (CONTENT_W - 175) / 2)]
 
     def header(y):
         x = M_L
@@ -268,7 +298,7 @@ def _trend(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None:
         vals = [_fmt_dt(r.row["recorded_at_local"]), r.person, f"{e.duration_s:.0f} s", e.measure_mode.lead,
                 "–" if poor else str(e.hr), "–" if poor else str(e.qrs_ms), "–" if poor else str(e.qt_ms),
                 "–" if poor else str(e.qtc_ms), "–" if poor else f"{e.st_mv:+.2f}", "–" if poor else str(e.pvcs),
-                _finding(e)]
+                _finding(e), texts.hints_summary(r.analyses[0]) if r.analyses else "–"]
         if y + 6 > doc.bottom:
             y = header(doc.new_page())
         x, h = M_L, 0.0
@@ -291,6 +321,7 @@ def create_report(
     variant: str = "detailed",
     spec: FilterSpec | None = None,
     add_trend: bool = False,
+    include_analysis: bool = True,
 ) -> Path:
     if variant not in VARIANTS:
         raise ValueError(f"Unbekannte Berichtsvariante: {variant}")
@@ -301,11 +332,19 @@ def create_report(
     path.parent.mkdir(parents=True, exist_ok=True)
     persons = {p.person_id: p.display_name or texts.person_default(p.default_label) for p in archive.persons()}
     devices = {r["device_id"]: dict(r) for r in archive.db.execute("SELECT * FROM device")}
+    order = []
+    if include_analysis:
+        from ..analysis import registry
+
+        order = [x.key for x in registry.engines()]
     recs = []
     for row in archive.recordings(uuids=record_uuids):
         e = archive.ecg(row["record_uuid"])
+        found = archive.latest_analyses(row["record_uuid"]) if include_analysis else {}
+        analyses = sorted(found.values(), key=lambda a: order.index(a.engine) if a.engine in order else len(order))
         recs.append(_Rec(dict(row), e, apply(e.millivolts, e.sample_rate_hz, spec), devices[row["device_id"]],
-                         persons.get(row["person_id"], QCoreApplication.translate("Report", "(not assigned)"))))
+                         persons.get(row["person_id"], QCoreApplication.translate("Report", "(not assigned)")),
+                         analyses))
     titles = {"detailed": QCoreApplication.translate("Report", "ECG report"), "compact": QCoreApplication.translate("Report", "ECG overview"), "trend": QCoreApplication.translate("Report", "ECG measurements over time")}
     doc = _Doc(path, f"{titles[variant]} – {APP_NAME}")
     try:

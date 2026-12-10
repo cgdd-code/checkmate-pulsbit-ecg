@@ -28,9 +28,12 @@ Bluetooth-Name `Pulsebit NNNN`; getestet mit Firmware V2.2). Andere Checkme- ode
 - PDF-Arztberichte: ausführlich, kompakt, Verlaufstabelle – A4 quer, im Originalmaßstab.
 - Lokales SQLite-Archiv mit unveränderlichen Originaldateien, automatische Backups bei jedem Start (Anzahl einstellbar).
 - Oberfläche auf Deutsch und Englisch; weitere Sprachen ohne Code-Änderung ([TRANSLATING.md](TRANSLATING.md)).
+- Automatische Analyse als **Hinweis, nie als Diagnose**, über eine offene Plugin-Schnittstelle: eigene Engine
+  (R-Zacken, Signalqualität, Herzfrequenzvariabilität, Hinweise auf unregelmäßigen Rhythmus/Vorhofflimmern, langsamen/
+  schnellen Puls, Extrasystolen) und NeuroKit2 (zusätzlich P/QRS/T-Abgrenzung); Ergebnisse mit Engine-Name und -Version
+  gespeichert, R-Zacken auf dem Papier, in Berichten und Exporten markiert. Validierung gegen PhysioNet:
+  [docs/validation.md](docs/validation.md).
 - Kommandozeile für Skripte.
-
-Geplant: eine offene Schnittstelle für automatische Rhythmusanalysen (als Hinweis, nie als Diagnose).
 
 ## Schnellstart
 

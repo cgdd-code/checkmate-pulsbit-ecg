@@ -14,7 +14,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 uv --version
-uv sync --extra gui
+uv sync --extra gui --extra analysis
 uv run pytest -q
 
 echo

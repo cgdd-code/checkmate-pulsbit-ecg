@@ -15,7 +15,7 @@ ARCH=$(uname -m)
 APP="dist/${APP_NAME}.app"
 DMG="dist/checkmate-pulsbit-ecg-${VERSION}-macos-${ARCH}.dmg"
 
-uv sync --extra gui
+uv sync --extra gui --extra analysis
 uv run --with "pyinstaller>=6.10" pyinstaller --noconfirm --clean \
   --distpath dist --workpath build/pyinstaller \
   packaging/checkmate-pulsbit-ecg.spec

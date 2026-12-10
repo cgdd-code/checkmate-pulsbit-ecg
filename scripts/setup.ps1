@@ -14,7 +14,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 }
 
 uv --version
-uv sync --extra gui
+uv sync --extra gui --extra analysis
 uv run pytest -q
 if ($LASTEXITCODE -ne 0) { throw "Tests fehlgeschlagen / tests failed" }
 

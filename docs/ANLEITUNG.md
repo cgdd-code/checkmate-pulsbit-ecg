@@ -37,7 +37,7 @@ Ein Treiber ist nicht nötig: Das Gerät ist ein Standard-HID-Gerät. Bluetooth 
 ### Manuelle Einrichtung (jedes System)
 
 ```bash
-uv sync --extra gui         # .venv mit allen Abhängigkeiten anlegen
+uv sync --extra gui --extra analysis   # .venv mit allen Abhängigkeiten (analysis = NeuroKit2, optional)
 uv run pytest               # optional: Tests ausführen
 ```
 
@@ -87,11 +87,30 @@ macOS fragt einmal nach der Bluetooth-Freigabe für das Terminal (bzw. das Progr
   ausgeschaltet gilt der Zoom-Regler (100 % ≈ Echtgröße).
 - Filter: Profil wählen (Roh, Monitor, Diagnostisch) oder einzelne Filter schalten. Die Originaldaten bleiben unverändert.
 
+### Automatische Analyse (Hinweis, keine Diagnose)
+
+**Analyse …** (Werkzeugleiste oder Kontextmenü) rechnet die Analyse-Engines für die markierten Aufnahmen, die Liste
+oder das ganze Archiv. Neue Aufnahmen werden nach dem Auslesen automatisch analysiert (abschaltbar unter
+**Einstellungen**).
+
+- **Checkmate Basic** (eigene Engine): R-Zacken, Signalqualität, Herzfrequenz, RR-Statistik, Herzfrequenzvariabilität
+  (SDNN, RMSSD, pNN50; LF/HF nur bei 5-Minuten-Aufnahmen), Hinweise auf einen unregelmäßigen Rhythmus vereinbar mit
+  Vorhofflimmern, langsamen/schnellen Puls und Extrasystolen.
+- **NeuroKit2**: dieselben Rhythmusregeln auf eigener R-Zacken-Erkennung, dazu QRS, QT, QTc und PR aus der
+  P/QRS/T-Abgrenzung – bei Handelektroden sind diese Intervalle unsicher; mit den Gerätewerten vergleichen.
+- Ist die Signalqualität nicht ausreichend, gibt es keine Rhythmus-Hinweise.
+- Ergebnisse werden zusätzlich zur Aufnahme gespeichert, mit Engine-Name, Version und Parametern. **R-Zacken
+  markieren** zeigt die Schläge der ersten Engine auf dem Papier.
+- Herzfrequenzvariabilität aus 30-s-Aufnahmen ist nur orientierend.
+
 ## 7. Export
 
 **Exportieren …** schreibt einen Ordner mit den gewählten Formaten: Originaldateien (wieder einlesbar), CSV, JSON, EDF+, WFDB.
 Wählbar sind die markierten Aufnahmen, alle der Liste oder das ganze Archiv. Der Anzeigefilter kann angewendet werden (nicht auf Originale).
 Jeder Export enthält `LIESMICH.txt` und `export_manifest.json` mit Programmversion und Hinweisen.
+Gespeicherte Analyse-Ergebnisse stehen im JSON (`automatic_analysis`), in einer Schlagliste `csv/<basis>_beats.csv`,
+in EDF+-Annotationen und in einer WFDB-Annotationsdatei `wfdb/<basis>.qrs` (Schläge als „Q“, nicht klassifiziert);
+im Dialog abschaltbar.
 
 ## 8. PDF-Bericht
 
@@ -101,6 +120,9 @@ Jeder Export enthält `LIESMICH.txt` und `export_manifest.json` mit Programmvers
   (30 s = 1 Seite, 5 min = 5 Seiten).
 - **Kompakt:** eine Zeile und die ersten 10 s je Aufnahme.
 - **Verlauf:** Tabelle der Messwerte des Geräts; lässt sich auch an die anderen Varianten anhängen.
+
+Gespeicherte Analyse-Ergebnisse (Hinweise, mit Engine und Version) und die R-Zacken-Markierungen kommen mit in den
+Bericht; abschaltbar.
 
 Mit **100 % / tatsächlicher Größe** drucken – dann gilt 25 mm = 1 s und die Eichzacke ist 10 mm = 1 mV.
 
@@ -117,6 +139,8 @@ uv run checkmate-pulsbit-ecg read --usb
 uv run checkmate-pulsbit-ecg list
 uv run checkmate-pulsbit-ecg export --all --out ~/Desktop/ekg-export
 uv run checkmate-pulsbit-ecg report --all --variant trend --out ~/Desktop/verlauf.pdf
+uv run checkmate-pulsbit-ecg analyze --all                     # alle installierten Engines, nur fehlende Ergebnisse
+uv run checkmate-pulsbit-ecg analyze --all --engine neurokit2 --force
 ```
 
 ## 11. Fehlerbehebung

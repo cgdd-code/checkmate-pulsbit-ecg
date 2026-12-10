@@ -41,3 +41,25 @@ def users_file() -> bytes:
         r[1] = ord(name)
         out += bytes(r)
     return out
+
+
+def ecg_mv(rr_s, fs: float = 250.0, noise_mv: float = 0.02, amp: float = 1.0, invert: bool = False, seed: int = 0,
+           p_wave: bool = True, start_s: float = 0.4, tail_s: float = 0.6):
+    """Künstliches EKG in mV mit P, QRS, T aus einer RR-Folge (s). Gibt (Signal, wahre R-Zacken-Indizes) zurück."""
+    rng = np.random.default_rng(seed)
+    r_times = start_s + np.concatenate([[0.0], np.cumsum(rr_s)])
+    n = int((r_times[-1] + tail_s) * fs)
+    t = np.arange(n) / fs
+    x = np.zeros(n)
+
+    def g(center, width, height):
+        return height * np.exp(-((t - center) ** 2) / (2 * width**2))
+
+    for r in r_times:
+        if p_wave:
+            x += g(r - 0.16, 0.02, 0.12)
+        x += g(r - 0.03, 0.008, -0.12) + g(r, 0.010, 1.0) + g(r + 0.03, 0.008, -0.25)
+        x += g(r + 0.28, 0.045, 0.30)
+    x *= amp * (-1 if invert else 1)
+    x += 0.1 * np.sin(2 * np.pi * 0.25 * t) + rng.normal(0, noise_mv, n)
+    return x, np.round(r_times * fs).astype(int)

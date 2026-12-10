@@ -37,7 +37,7 @@ No driver is needed: the device is a standard HID device. Bluetooth uses the Win
 ### Manual setup (any system)
 
 ```bash
-uv sync --extra gui         # create .venv with all dependencies
+uv sync --extra gui --extra analysis   # create .venv with all dependencies (analysis = NeuroKit2, optional)
 uv run pytest               # optional: run the tests
 ```
 
@@ -87,11 +87,28 @@ turned off”.
   off to use the zoom slider (100 % ≈ real size).
 - Filters: choose a profile (Raw, Monitor, Diagnostic) or switch single filters. The original data never change.
 
+### Automatic analysis (hint, not a diagnosis)
+
+**Analyse …** (toolbar or context menu) runs the analysis engines on the selected recordings, the list or the whole
+archive. New recordings are analysed automatically after reading (switch off under **Settings**).
+
+- **Checkmate Basic** (own engine): R peaks, signal quality, heart rate, RR statistics, heart rate variability
+  (SDNN, RMSSD, pNN50; LF/HF only for 5-minute recordings), hints for an irregular rhythm compatible with atrial
+  fibrillation, slow/fast heart rate and premature beats.
+- **NeuroKit2**: the same rhythm rules on its own R-peak detection, plus QRS, QT, QTc and PR from P/QRS/T
+  delineation – with hand electrodes these intervals are uncertain; compare them with the device values.
+- If the signal quality is insufficient, no rhythm hints are given.
+- Results are stored in addition to the recording, with engine name, version and parameters. **Mark R peaks** shows
+  the beats of the first engine on the paper.
+- Heart rate variability from 30-s recordings is only indicative.
+
 ## 7. Export
 
 **Export …** writes a folder with the chosen formats: original files (re-importable), CSV, JSON, EDF+, WFDB.
 Choose selected recordings, all in the list or the whole archive. The display filter can be applied (not to originals).
 Every export contains `LIESMICH.txt` and `export_manifest.json` with program version and notices.
+Stored analysis results go into the JSON (`automatic_analysis`), a beat list `csv/<basis>_beats.csv`, EDF+ annotations
+and a WFDB annotation file `wfdb/<basis>.qrs` (beats as “Q”, unclassified); can be switched off in the dialog.
 
 ## 8. PDF report
 
@@ -101,6 +118,8 @@ Every export contains `LIESMICH.txt` and `export_manifest.json` with program ver
   (30 s = 1 page, 5 min = 5 pages).
 - **Compact:** one line and the first 10 s per recording.
 - **Trend:** table of the device measurements; can also be appended to the other variants.
+
+Stored analysis results (hints, with engine and version) and the R-peak marks are included; can be switched off.
 
 Print at **100 % / actual size** – then 25 mm = 1 s and the calibration pulse is 10 mm = 1 mV.
 
@@ -117,6 +136,8 @@ uv run checkmate-pulsbit-ecg read --usb
 uv run checkmate-pulsbit-ecg list
 uv run checkmate-pulsbit-ecg export --all --out ~/Desktop/ecg-export
 uv run checkmate-pulsbit-ecg report --all --variant trend --out ~/Desktop/trend.pdf --lang en
+uv run checkmate-pulsbit-ecg analyze --all                     # all installed engines, only missing results
+uv run checkmate-pulsbit-ecg analyze --all --engine neurokit2 --force
 ```
 
 ## 11. Troubleshooting

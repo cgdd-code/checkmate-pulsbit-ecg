@@ -13,7 +13,7 @@ import re
 
 import numpy as np
 
-ANN_BYTES_PER_RECORD = 60  # 30 „Samples“ à 2 Byte für den Annotationskanal
+ANN_BYTES_PER_RECORD = 512  # 256 „Samples“ à 2 Byte: Programmhinweis + Analyse-Hinweise je Engine
 MAX_RECORD_BYTES = 61440
 _MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 

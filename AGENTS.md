@@ -15,7 +15,7 @@ Guidance for coding agents (and humans) working in this repository.
 ## Commands
 
 ```bash
-uv sync --extra gui                         # environment (.venv), Python pinned in .python-version
+uv sync --extra gui --extra analysis         # environment (.venv); analysis = NeuroKit2 (optional engine)
 uv run pytest                               # all tests; GUI tests use QT_QPA_PLATFORM=offscreen only on Linux without a display
 uv run checkmate-pulsbit-ecg-gui            # GUI
 uv run checkmate-pulsbit-ecg --help         # CLI
@@ -34,6 +34,7 @@ Optional test against real device files kept outside the repo:
 | `device/link.py`, `device/session.py` | `UsbLink`/`BleLink` with one async interface; one download session |
 | `archive/store.py` | SQLite schema, blob store (SHA-256), persons, assignment history, backups |
 | `dsp/filters.py` | switchable zero-phase filters, profiles |
+| `analysis/` | analysis plugin interface (`base.py`), engines `builtin.py` (own, scipy) and `neurokit.py` (optional), shared rhythm rules `rr.py`, `registry.py` |
 | `export/` | exporter + own EDF+ and WFDB writers |
 | `gui/` | Qt UI; `paper.py` draws ECG paper in mm for screen **and** PDF (`report.py`) |
 | `i18n/` | Qt `.ts` (source) and `.qm` (compiled) translations |
@@ -54,6 +55,12 @@ Optional test against real device files kept outside the repo:
   `QCoreApplication.translate("Ctx", "…")` – not aliases and not calls inside f-strings. A test fails if the German
   translation is incomplete.
 - **Windows:** keep paths with `pathlib`, no shell-specific code; `.gitattributes` keeps LF (CRLF for `.ps1`).
+- **Analysis engines** produce hints, never diagnoses. A new engine implements the `Engine` protocol
+  (`analysis/base.py`) and is listed in `analysis/registry.py`; it gets raw mV, filters internally and reports its
+  parameters. Results are stored in the `analysis` table with engine name/version; change the version when results
+  can change. Hint codes get texts in `gui/texts.py`. Re-check `tools/validate_engines.py` after detector changes.
+- **Releases:** a version tag `vX.Y.Z` builds the Windows ZIP on GitHub Actions (`release.yml`) and attaches it to
+  the release; the macOS app is built locally with `scripts/build_macos.sh`. Both run `--selftest`.
 - Original data are immutable; filters only create new arrays. Archive schema changes need a migration
   (`SCHEMA_VERSION` in `archive/store.py`).
 

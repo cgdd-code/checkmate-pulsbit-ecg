@@ -35,3 +35,25 @@ def write_wfdb(
     ]
     lines += [f"# {c}" for c in comments]
     (directory / f"{record_name}.hea").write_text("\n".join(lines) + "\n", encoding="ascii", errors="replace")
+
+
+def write_wfdb_annotations(directory: Path, record_name: str, extension: str, samples, code: int = 13) -> Path:
+    """Annotationsdatei im MIT-Format (z. B. ``<record>.qrs``) für Schlagpositionen.
+
+    Standardcode 13 = „Q“ (Schlag ohne Klassifikation): die Analyse findet Schläge, ordnet sie aber keiner
+    Schlagart zu. Jeder Eintrag: 16 Bit (6 Bit Code, 10 Bit Abstand); größere Abstände über SKIP (59) + 32 Bit.
+    """
+    out = bytearray()
+    last = 0
+    for t in sorted(int(x) for x in samples):
+        diff = t - last
+        if diff > 1023:
+            out += ((59 << 10)).to_bytes(2, "little")
+            out += ((diff >> 16) & 0xFFFF).to_bytes(2, "little") + (diff & 0xFFFF).to_bytes(2, "little")
+            diff = 0
+        out += ((code << 10) | diff).to_bytes(2, "little")
+        last = t
+    out += b"\x00\x00"
+    path = Path(directory) / f"{record_name}.{extension}"
+    path.write_bytes(bytes(out))
+    return path

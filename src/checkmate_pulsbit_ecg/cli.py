@@ -183,6 +183,36 @@ def _export(archive: Archive, args) -> int:
     return 0
 
 
+def _analyze(archive: Archive, args) -> int:
+    from .analysis import AnalysisInput, registry
+
+    rows = _select(archive, args)
+    if rows is None:
+        return 2
+    keys = args.engine or [e.key for e in registry.available_engines()]
+    for k in keys:
+        ok, reason = registry.engine(k).available()
+        if not ok:
+            _p(f"Engine {k} nicht verfügbar: {reason}")
+            return 2
+    have = archive.analyzed_engines()
+    n = 0
+    for r in rows:
+        u = r["record_uuid"]
+        todo = [k for k in keys if args.force or k not in have.get(u, set())]
+        if not todo:
+            continue
+        inp = AnalysisInput.from_ecg(archive.ecg(u))
+        for k in todo:
+            res = registry.engine(k).analyze(inp)
+            archive.save_analysis(u, res)
+            n += 1
+            hints = ",".join(h.code for h in res.hints) if res.quality.ok else "quality:" + ",".join(res.quality.reasons)
+            print(f"{r['recorded_at_local']}  {u[:8]}  {k:<16} {res.metrics.get('hr_bpm', '–')!s:>6}/min  {hints}")
+    _p(f"{n} Ergebnisse gespeichert (Hinweise, keine Diagnose).")
+    return 0
+
+
 def _history(archive: Archive, args) -> int:
     persons = {p.person_id: p.label() for p in archive.persons()}
     for h in archive.history(args.uuid):
@@ -233,6 +263,11 @@ def main(argv: list[str] | None = None) -> int:
     rp_.add_argument("--trend", action="store_true", help="Verlaufstabelle anhängen")
     rp_.add_argument("--lang", default="de", help="Sprache des Berichts (de, en, …)")
     _add_selection(rp_)
+    an = sub.add_parser("analyze", help="Automatische Analyse (Hinweise, keine Diagnose) rechnen und speichern")
+    an.add_argument("--engine", action="append", choices=["checkmate-basic", "neurokit2"],
+                    help="Engine (mehrfach möglich; Standard: alle installierten)")
+    an.add_argument("--force", action="store_true", help="auch Aufnahmen mit vorhandenem Ergebnis neu rechnen")
+    _add_selection(an)
     b = sub.add_parser("set-backups", help="Anzahl der Backups beim Start")
     b.add_argument("count", type=int)
 
@@ -257,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "assign":
             return _assign(archive, args)
+        if args.cmd == "analyze":
+            return _analyze(archive, args)
         if args.cmd == "report":
             return _report(archive, args)
         if args.cmd == "export":

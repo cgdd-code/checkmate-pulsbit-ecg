@@ -20,10 +20,11 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..analysis.base import AnalysisResult
 from ..device import formats
 from ..device.session import DownloadResult
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: Tabelle analysis (automatische Analyse, zusätzlich zu den Rohdaten)
 DEFAULT_BACKUP_KEEP = 10
 DB_NAME = "archiv.sqlite"
 
@@ -72,6 +73,18 @@ CREATE TABLE IF NOT EXISTS recording (
     UNIQUE (device_id, record_name)
 );
 CREATE INDEX IF NOT EXISTS ix_recording_time ON recording(recorded_at_local);
+CREATE TABLE IF NOT EXISTS analysis (       -- Ergebnisse der Analyse-Engines (Hinweise, keine Diagnose)
+    id            INTEGER PRIMARY KEY,
+    record_uuid   TEXT NOT NULL REFERENCES recording(record_uuid),
+    engine        TEXT NOT NULL,
+    engine_version TEXT NOT NULL,
+    params_hash   TEXT NOT NULL,       -- SHA-256 der Parameter (JSON, sortiert)
+    input_sha256  TEXT NOT NULL,       -- SHA-256 der analysierten Originaldatei
+    created_at    TEXT NOT NULL,
+    result_json   TEXT NOT NULL,
+    UNIQUE (record_uuid, engine, engine_version, params_hash)
+);
+CREATE INDEX IF NOT EXISTS ix_analysis_record ON analysis(record_uuid);
 CREATE TABLE IF NOT EXISTS assignment_history (
     id            INTEGER PRIMARY KEY,
     record_uuid   TEXT NOT NULL REFERENCES recording(record_uuid),
@@ -159,23 +172,36 @@ class Archive:
         self.db = sqlite3.connect(self.db_path)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
+        self._check_version()
+        if existed and make_backup:
+            self.backup()  # vor jeder Schemaänderung
         self.db.executescript(_SCHEMA)
         self._init_meta()
         self.blobs = BlobStore(self.dir / "originals")
         if backup_keep is not None:
             self.set_setting("backup_keep", str(backup_keep))
-        if existed and make_backup:
-            self.backup()
 
     # ------------------------------------------------------------------ Einstellungen / Backup
+
+    def _check_version(self) -> None:
+        """Neueres Archiv nicht anfassen (auch nicht sichern oder migrieren)."""
+        try:
+            row = self.db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+        except sqlite3.OperationalError:
+            return  # neues Archiv
+        if row and int(row[0]) > SCHEMA_VERSION:
+            v = int(row[0])
+            self.db.close()
+            raise RuntimeError(f"Archiv hat Schema {v}, dieses Programm kennt nur bis {SCHEMA_VERSION}")
 
     def _init_meta(self) -> None:
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
             self.db.execute("INSERT OR IGNORE INTO meta VALUES ('backup_keep', ?)", (str(DEFAULT_BACKUP_KEEP),))
         v = int(self.setting("schema_version"))
-        if v > SCHEMA_VERSION:
-            raise RuntimeError(f"Archiv hat Schema {v}, dieses Programm kennt nur bis {SCHEMA_VERSION}")
+        # Migrationen: v1 → v2 legt nur die Tabelle analysis an (geschieht über _SCHEMA), Daten bleiben unverändert.
+        if v < SCHEMA_VERSION:
+            self.set_setting("schema_version", str(SCHEMA_VERSION))
 
     def setting(self, key: str, default: str | None = None) -> str | None:
         row = self.db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
@@ -190,7 +216,10 @@ class Archive:
         return self.dir / "backups"
 
     def backup(self) -> Path | None:
-        keep = int(self.setting("backup_keep", str(DEFAULT_BACKUP_KEEP)))
+        try:
+            keep = int(self.setting("backup_keep", str(DEFAULT_BACKUP_KEEP)))
+        except sqlite3.OperationalError:  # Datei ohne Tabelle meta
+            keep = DEFAULT_BACKUP_KEEP
         if keep <= 0:
             return None
         self.backup_dir.mkdir(exist_ok=True)
@@ -413,3 +442,40 @@ class Archive:
 
     def ecg(self, record_uuid: str) -> formats.EcgFile:
         return formats.parse_ecg_file(self.ecg_bytes(record_uuid))
+
+    # ------------------------------------------------------------------ Automatische Analyse
+
+    def save_analysis(self, record_uuid: str, result: AnalysisResult) -> None:
+        """Speichert ein Ergebnis zusätzlich zu den Rohdaten; gleiche Engine-Version + Parameter ersetzt das alte."""
+        row = self.db.execute("SELECT ecg_sha256 FROM recording WHERE record_uuid = ?", (record_uuid,)).fetchone()
+        if row is None:
+            raise KeyError(record_uuid)
+        params_hash = hashlib.sha256(json.dumps(result.params, sort_keys=True).encode()).hexdigest()
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO analysis (record_uuid, engine, engine_version, params_hash, input_sha256,"
+                " created_at, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (record_uuid, result.engine, result.engine_version, params_hash, row[0], result.created_at,
+                 json.dumps(result.to_dict(), ensure_ascii=False)),
+            )
+
+    def analyses(self, record_uuid: str) -> list[AnalysisResult]:
+        """Alle gespeicherten Ergebnisse einer Aufnahme, neueste zuerst."""
+        rows = self.db.execute(
+            "SELECT result_json FROM analysis WHERE record_uuid = ? ORDER BY created_at DESC, id DESC", (record_uuid,)
+        )
+        return [AnalysisResult.from_dict(json.loads(r[0])) for r in rows]
+
+    def latest_analyses(self, record_uuid: str) -> dict[str, AnalysisResult]:
+        """Je Engine das neueste Ergebnis."""
+        out: dict[str, AnalysisResult] = {}
+        for r in self.analyses(record_uuid):
+            out.setdefault(r.engine, r)
+        return out
+
+    def analyzed_engines(self) -> dict[str, set[str]]:
+        """record_uuid → Engines mit Ergebnis (für die Listenansicht)."""
+        out: dict[str, set[str]] = {}
+        for r in self.db.execute("SELECT DISTINCT record_uuid, engine FROM analysis"):
+            out.setdefault(r[0], set()).add(r[1])
+        return out

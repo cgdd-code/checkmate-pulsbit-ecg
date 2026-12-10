@@ -22,6 +22,7 @@ GRID_MINOR = QColor(250, 200, 200)
 GRID_MAJOR = QColor(235, 135, 135)
 TRACE = QColor(0, 0, 0)
 LABEL = QColor(120, 40, 40)
+BEAT = QColor(20, 90, 200)  # Markierung der R-Zacken (automatische Analyse)
 
 
 def row_count(n_samples: int, fs: float, row_seconds: float = ROW_SECONDS) -> int:
@@ -78,8 +79,12 @@ def paint_strips(
     rows: int | None = None,
     screen: bool = True,
     row_label=lambda t0, t1: f"{t0:g}–{t1:g} s",
+    beats: np.ndarray | None = None,
 ) -> int:
-    """Zeichnet die Zeilen ``first_row`` … ``first_row + rows − 1`` ab ``origin`` (mm). Gibt die Zeilenzahl zurück."""
+    """Zeichnet die Zeilen ``first_row`` … ``first_row + rows − 1`` ab ``origin`` (mm). Gibt die Zeilenzahl zurück.
+
+    ``beats``: optionale R-Zacken (Sample-Indizes) als kleine Dreiecke am oberen Zeilenrand.
+    """
     total_rows = row_count(len(mv), fs, row_seconds)
     rows = total_rows - first_row if rows is None else min(rows, total_rows - first_row)
     width_mm, _ = strip_size_mm(len(mv), fs, row_seconds, row_height_mm)
@@ -117,6 +122,18 @@ def paint_strips(
                 path.lineTo(x, y)
             p.setPen(_pen(TRACE, 0.25, screen))
             p.drawPath(path)
+        if beats is not None and len(beats):
+            lo, hi = r * per_row, (r + 1) * per_row
+            p.setPen(Qt.NoPen)
+            p.setBrush(BEAT)
+            for b in beats[(beats >= lo) & (beats <= hi)]:
+                x = x0 + (b - lo) / fs * SPEED_MM_S
+                tri = QPainterPath(QPointF(x, top + 5.0))
+                tri.lineTo(x - 0.8, top + 3.6)
+                tri.lineTo(x + 0.8, top + 3.6)
+                tri.closeSubpath()
+                p.drawPath(tri)
+            p.setBrush(Qt.NoBrush)
         p.setPen(LABEL)
         p.setFont(font)
         t0 = r * row_seconds

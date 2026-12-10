@@ -51,3 +51,42 @@ class ReadWorker(QObject):
             return await download(link, lambda sn, name: name in self.known.get(sn, set()), progress=emit)
         finally:
             await link.close()
+
+
+class AnalysisWorker(QObject):
+    """Rechnet Analysen im Hintergrund. Bekommt fertige Eingaben (gelesen im GUI-Thread), liefert Ergebnisse zurück;
+    gespeichert wird im GUI-Thread."""
+
+    progress = Signal(int, int)  # erledigt, gesamt
+    result = Signal(str, object)  # record_uuid, AnalysisResult
+    failed = Signal(str, str, str)  # record_uuid, Engine, Fehlertext
+    finished = Signal()
+
+    def __init__(self, jobs: list, engine_keys: list[str]):
+        super().__init__()
+        self.jobs = jobs  # [(record_uuid, AnalysisInput)]
+        self.engine_keys = engine_keys
+        self._cancel = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancel.set()
+
+    @Slot()
+    def run(self) -> None:
+        from ..analysis import registry
+
+        engines = [registry.engine(k) for k in self.engine_keys]
+        total = len(self.jobs) * len(engines)
+        done = 0
+        for uuid, inp in self.jobs:
+            for eng in engines:
+                if self._cancel.is_set():
+                    self.finished.emit()
+                    return
+                try:
+                    self.result.emit(uuid, eng.analyze(inp))
+                except Exception as e:  # noqa: BLE001 – Fehler einer Engine stoppt die anderen nicht
+                    self.failed.emit(uuid, eng.key, f"{type(e).__name__}: {e}")
+                done += 1
+                self.progress.emit(done, total)
+        self.finished.emit()

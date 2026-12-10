@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QSettings, Qt
+from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QLocale, QSettings, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
@@ -18,7 +18,10 @@ from ..device import formats
 from ..dsp.filters import apply
 from ..export import export_recordings
 from . import texts
-from .dialogs import ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog, show_about
+from .dialogs import (
+    AnalysisDialog, AnalysisRunDialog, ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog,
+    auto_analyze, show_about,
+)
 from .models import RecordingModel
 from .views import DayCalendar, EcgPaperView, FilterBar
 
@@ -56,6 +59,7 @@ class MainWindow(QMainWindow):
         tb.addSeparator()
         self.act_report = act(self.tr("Report (PDF) …"), self.report, "Ctrl+P")
         self.act_export = act(self.tr("Export …"), self.export, "Ctrl+E")
+        self.act_analyze = act(self.tr("Analyse …"), self.analyze)
         act(self.tr("Persons …"), self.edit_persons)
         tb.addSeparator()
         act(self.tr("Settings …"), self.edit_settings)
@@ -126,6 +130,10 @@ class MainWindow(QMainWindow):
         self.fit = QCheckBox(self.tr("Fit to window width"))
         self.fit.setChecked(self.settings.value("fit_width", "true") in (True, "true"))
         self.fit.toggled.connect(self._apply_fit)
+        self.show_beats = QCheckBox(self.tr("Mark R peaks"))
+        self.show_beats.setToolTip(self.tr("Beats found by the automatic analysis (hint, not a diagnosis)"))
+        self.show_beats.setChecked(self.settings.value("show_beats", "true") in (True, "true"))
+        self.show_beats.toggled.connect(self._toggle_beats)
         self.paper = EcgPaperView()
         scroll = QScrollArea()
         scroll.setWidget(self.paper)
@@ -135,6 +143,9 @@ class MainWindow(QMainWindow):
         self.info = QLabel()
         self.info.setWordWrap(True)
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.analysis_info = QLabel()
+        self.analysis_info.setWordWrap(True)
+        self.analysis_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
 
         top = QWidget()
         tl = QVBoxLayout(top)
@@ -146,11 +157,13 @@ class MainWindow(QMainWindow):
         bl.setContentsMargins(0, 0, 0, 0)
         fl = QHBoxLayout()
         fl.addWidget(self.filters, 1)
+        fl.addWidget(self.show_beats)
         fl.addWidget(self.fit)
         fl.addWidget(QLabel(self.tr("Zoom")))
         fl.addWidget(self.zoom)
         bl.addLayout(fl)
         bl.addWidget(self.info)
+        bl.addWidget(self.analysis_info)
         bl.addWidget(scroll, 1)
         # oben: Auswahl/Kalender links neben der Liste (gleiche Höhe); unten: EKG über die ganze Breite
         upper = QSplitter(Qt.Horizontal)
@@ -249,11 +262,17 @@ class MainWindow(QMainWindow):
         if row < 0 or row >= len(self.model.rows):
             self.paper.set_signal(None)
             self.info.setText(self.tr("No recording selected."))
+            self.analysis_info.setText("")
             return
         r = self.model.rows[row]
         ecg = self.archive.ecg(r["record_uuid"])
         spec = self.filters.spec()
-        self.paper.set_signal(apply(ecg.millivolts, ecg.sample_rate_hz, spec), ecg.sample_rate_hz)
+        results = self.archive.latest_analyses(r["record_uuid"])
+        results = self._ordered(results)
+        marked = results[0] if results else None  # Markierungen von der ersten Engine der Registry
+        beats = marked.beats if marked and self.show_beats.isChecked() else None
+        self.paper.set_signal(apply(ecg.millivolts, ecg.sample_rate_hz, spec), ecg.sample_rate_hz, beats)
+        self.analysis_info.setText(self._analysis_html(results, ecg, marked if beats is not None else None))
         mode = ecg.measure_mode
         diag = ", ".join(texts.diagnosis_text(f) for f in ecg.diagnosis.flags)
         warn = ecg.plausibility_warnings()
@@ -274,7 +293,72 @@ class MainWindow(QMainWindow):
             parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")
         self.info.setText("<br>".join(p for p in parts if p))
 
+    @staticmethod
+    def _ordered(results: dict) -> list:
+        from ..analysis import registry
+
+        order = [e.key for e in registry.engines()]
+        return sorted(results.values(), key=lambda r: order.index(r.engine) if r.engine in order else len(order))
+
+    def _analysis_html(self, results: list, ecg, marked) -> str:
+        title = texts.analysis_title()
+        t_none = self.tr("not analysed yet (toolbar: Analyse …)")
+        t_marked = self.tr("marked")
+        t_beats = self.tr("%1 beats")
+        t_short = self.tr("Heart rate variability from less than 60 s is only indicative.")
+        if not results:
+            return f"<i>{title}: {t_none}</i>"
+        loc = QLocale()
+
+        def num(v, unit="", dec=0):
+            return "–" if v is None else f"{loc.toString(float(v), 'f', dec)}{unit}"
+
+        lines = [f"<b>{title}</b>"]
+        for res in results:
+            m = res.metrics
+            vals = [f"HR {num(m.get('hr_bpm'), '/min')}", f"RR {num(m.get('rr_mean_ms'), ' ms')}",
+                    f"SDNN {num(m.get('sdnn_ms'), ' ms')}", f"RMSSD {num(m.get('rmssd_ms'), ' ms')}"]
+            if m.get("lf_hf") is not None:
+                vals.append(f"LF/HF {num(m.get('lf_hf'), '', 2)}")
+            for key, label in (("qrs_ms", "QRS"), ("qt_ms", "QT"), ("qtc_bazett_ms", "QTc"), ("pr_ms", "PR")):
+                if m.get(key) is not None:
+                    vals.append(f"{label} {num(m.get(key), ' ms')}")
+            mark = f" · {t_marked}" if marked is res else ""
+            lines.append(
+                f"{res.engine_name} {res.engine_version}{mark}: {texts.quality_summary(res.quality)} · "
+                f"{t_beats.replace('%1', str(m.get('n_beats', 0)))} · " + " · ".join(vals)
+                + f"<br>&nbsp;&nbsp;→ <b>{texts.hints_summary(res)}</b>")
+        if ecg.duration_s < 60:
+            lines.append(f"<small>{t_short}</small>")
+        return "<br>".join(lines)
+
+    def _toggle_beats(self, on: bool) -> None:
+        self.settings.setValue("show_beats", "true" if on else "false")
+        self.show_current()
+
     # ------------------------------------------------------------------ Aktionen
+
+    def analyze(self) -> None:
+        sel = self.selected_uuids()
+        shown = [r["record_uuid"] for r in self.model.rows]
+        all_ = [r["record_uuid"] for r in self.archive.recordings()]
+        dlg = AnalysisDialog(self, len(sel), len(shown), len(all_))
+        if not dlg.exec():
+            return
+        keys = dlg.engine_keys()
+        if not keys:
+            return
+        targets = {"selected": sel, "shown": shown, "all": all_}[dlg.scope_key()]
+        if dlg.only_missing.isChecked():
+            have = self.archive.analyzed_engines()
+            targets = [u for u in targets if not set(keys) <= have.get(u, set())]
+        self.run_analysis(targets, keys)
+
+    def run_analysis(self, uuids: list[str], engine_keys: list[str]) -> None:
+        if uuids and engine_keys:
+            AnalysisRunDialog(self, self.archive, uuids, engine_keys).exec()
+            self.show_current()
+
 
     def read_device(self, transport: str) -> None:
         set_clock = False
@@ -317,6 +401,10 @@ class MainWindow(QMainWindow):
         if any(r.user_slot == 0 for r in res.records if r.record_name in res.files):
             lines.append(self.tr("Recordings from single-user mode are not assigned to a person yet. "
                                  "Select them and use the context menu to assign them."))
+        if rep.added and auto_analyze(self.settings):
+            from ..analysis import registry
+
+            self.run_analysis(rep.added, [e.key for e in registry.available_engines()])
         self.refresh()
         QMessageBox.information(self, self.tr("Read device"), "\n".join(lines))
 
@@ -335,7 +423,8 @@ class MainWindow(QMainWindow):
         uuids = {"selected": sel, "shown": shown, "all": all_}[dlg.scope_key()]
         try:
             path = create_report(self.archive, uuids, dlg.target.text(), dlg.variant_key(), dlg.spec(),
-                                 add_trend=dlg.add_trend.isChecked())
+                                 add_trend=dlg.add_trend.isChecked(),
+                                 include_analysis=dlg.with_analysis.isChecked())
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, self.tr("Report"), str(e))
             return
@@ -356,7 +445,8 @@ class MainWindow(QMainWindow):
         if not fmts:
             return
         try:
-            res = export_recordings(self.archive, uuids, dlg.target.text(), fmts, dlg.spec())
+            res = export_recordings(self.archive, uuids, dlg.target.text(), fmts, dlg.spec(),
+                                    include_analysis=dlg.with_analysis.isChecked())
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, self.tr("Export"), str(e))
             return
@@ -375,6 +465,8 @@ class MainWindow(QMainWindow):
         assign.addAction(self.tr("(not assigned)"), lambda: self.assign(uuids, None))
         if len(uuids) == 1:
             menu.addAction(self.tr("Assignment history …"), lambda: self.show_history(uuids[0]))
+        menu.addSeparator()
+        menu.addAction(self.tr("Analyse …"), self.analyze)
         menu.exec(self.table.viewport().mapToGlobal(pos))
 
     def assign(self, uuids: list[str], person_id: int | None) -> None:

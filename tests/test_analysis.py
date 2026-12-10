@@ -1,0 +1,129 @@
+import json
+import sqlite3
+
+import numpy as np
+import pytest
+
+from checkmate_pulsbit_ecg.analysis import AnalysisInput, AnalysisResult
+from checkmate_pulsbit_ecg.analysis import registry
+from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+from checkmate_pulsbit_ecg.archive import Archive
+from checkmate_pulsbit_ecg.archive.store import SCHEMA_VERSION
+
+from .synth import dlc_record, ecg_file, ecg_mv
+
+FS = 250.0
+RNG = np.random.default_rng(1)
+CASES = {
+    "regular": (np.full(35, 60 / 70), "no_rhythm_abnormality_detected"),
+    "af": (RNG.uniform(0.45, 1.1, 40), "irregular_rhythm_af_suspected"),
+    "brady": (np.full(44, 60 / 45), "bradycardia"),
+    "tachy": (np.full(60, 0.5), "tachycardia"),
+    "premature": (np.array([0.85] * 10 + [0.55, 1.15] + [0.85] * 20), "premature_beats"),
+}
+
+
+def _engines():
+    return [e for e in registry.engines() if e.available()[0]]
+
+
+def _hits(beats, truth, tol=int(0.05 * FS)):
+    b = np.asarray(beats)
+    return sum(1 for t in truth if len(b) and np.min(np.abs(b - t)) <= tol)
+
+
+@pytest.mark.parametrize("engine", _engines(), ids=lambda e: e.key)
+@pytest.mark.parametrize("case", list(CASES))
+@pytest.mark.parametrize("invert", [False, True])
+def test_engines_find_beats_and_hints(engine, case, invert):
+    rr, expected = CASES[case]
+    mv, truth = ecg_mv(rr, invert=invert, seed=3)
+    res = engine.analyze(AnalysisInput(mv, FS))
+    assert res.quality.ok, res.quality.reasons
+    assert len(res.beats) == len(truth)
+    assert _hits(res.beats, truth) >= len(truth) - 1
+    assert expected in [h.code for h in res.hints]
+    assert res.metrics["hr_bpm"] == pytest.approx(60 / np.mean(rr), rel=0.02)
+    # immer JSON-fähig und verlustfrei zurücklesbar
+    again = AnalysisResult.from_dict(json.loads(json.dumps(res.to_dict())))
+    assert again.hints[0].code == res.hints[0].code and again.beats == res.beats
+
+
+@pytest.mark.parametrize("engine", _engines(), ids=lambda e: e.key)
+def test_bad_signal_gives_no_rhythm_hints(engine):
+    noise = np.random.default_rng(0).normal(0, 0.3, 7501)
+    res = engine.analyze(AnalysisInput(noise, FS))
+    assert not res.quality.ok
+    assert res.hints == []
+    flat = engine.analyze(AnalysisInput(np.zeros(7501), FS))
+    assert not flat.quality.ok and flat.hints == []
+
+
+def test_hrv_frequency_domain_only_for_long_recordings():
+    eng = BasicEngine()
+    short, _ = ecg_mv(np.full(35, 0.85))
+    long, _ = ecg_mv(0.85 + 0.03 * np.sin(np.arange(350) / 5))
+    assert "lf_hf" not in eng.analyze(AnalysisInput(short, FS)).metrics
+    assert "lf_hf" in eng.analyze(AnalysisInput(long, FS)).metrics
+
+
+def test_input_is_not_modified():
+    mv, _ = ecg_mv(np.full(35, 0.85))
+    before = mv.copy()
+    for e in _engines():
+        e.analyze(AnalysisInput(mv, FS))
+    assert np.array_equal(mv, before)
+
+
+def test_registry_lists_basic_engine():
+    keys = [e.key for e in registry.engines()]
+    assert keys[0] == "checkmate-basic" and "neurokit2" in keys
+    assert registry.engine("checkmate-basic").available() == (True, "")
+
+
+def _archive_with_one(tmp_path):
+    a = Archive(tmp_path)
+    name = "20261201080000"
+    a.import_files("SN-TEST", dlc_record(name), {name: ecg_file(hr=70)})
+    return a, a.recordings()[0]["record_uuid"]
+
+
+def test_archive_stores_analysis_next_to_raw_data(tmp_path):
+    a, uuid = _archive_with_one(tmp_path)
+    raw = a.ecg_bytes(uuid)
+    res = BasicEngine().analyze(AnalysisInput.from_ecg(a.ecg(uuid)))
+    a.save_analysis(uuid, res)
+    a.save_analysis(uuid, res)  # gleiche Version + Parameter → ersetzt, keine Dublette
+    assert len(a.analyses(uuid)) == 1
+    assert a.latest_analyses(uuid)["checkmate-basic"].beats == res.beats
+    assert a.analyzed_engines() == {uuid: {"checkmate-basic"}}
+    assert a.ecg_bytes(uuid) == raw
+    a.close()
+
+
+def test_migration_v1_to_v2_keeps_data_and_backs_up(tmp_path):
+    a, uuid = _archive_with_one(tmp_path)
+    a.close()
+    db = sqlite3.connect(tmp_path / "archiv.sqlite")
+    db.execute("DROP TABLE analysis")
+    db.execute("UPDATE meta SET value = '1' WHERE key = 'schema_version'")
+    db.commit()
+    db.close()
+    b = Archive(tmp_path)
+    assert b.setting("schema_version") == str(SCHEMA_VERSION) == "2"
+    assert [r["record_uuid"] for r in b.recordings()] == [uuid]
+    assert b.analyses(uuid) == []
+    backups = list((tmp_path / "backups").glob("archiv-*.sqlite"))
+    old = sqlite3.connect(backups[-1])
+    assert old.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0] == "1"
+    old.close()
+    b.close()
+
+
+def test_newer_schema_is_refused_untouched(tmp_path):
+    a, _ = _archive_with_one(tmp_path)
+    a.set_setting("schema_version", "99")
+    a.close()
+    with pytest.raises(RuntimeError):
+        Archive(tmp_path)
+    assert not (tmp_path / "backups").exists() or not list((tmp_path / "backups").glob("*"))

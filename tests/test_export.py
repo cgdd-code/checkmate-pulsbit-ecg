@@ -14,7 +14,8 @@ from checkmate_pulsbit_ecg.export import export_recordings
 
 from .test_archive import _device
 
-pytestmark = pytest.mark.filterwarnings("ignore:rdrecord is deprecated:DeprecationWarning")
+pytestmark = [pytest.mark.filterwarnings("ignore:rdrecord is deprecated:DeprecationWarning"),
+              pytest.mark.filterwarnings("ignore:rdann is deprecated:DeprecationWarning")]
 
 
 @pytest.fixture
@@ -131,3 +132,29 @@ def test_edf_wfdb_all_device_lengths(tmp_path, seconds):
     j = json.loads(next((res.directory / "json").glob("*.json")).read_text(encoding="utf-8"))
     assert j["nominal_duration_s"] == seconds and j["duration_s"] == pytest.approx(n / 250)
     a.close()
+
+
+def test_export_includes_analysis(archive, tmp_path):
+    from checkmate_pulsbit_ecg.analysis import AnalysisInput
+    from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+
+    row = archive.recordings()[0]
+    u = row["record_uuid"]
+    res_a = BasicEngine().analyze(AnalysisInput.from_ecg(archive.ecg(u)))
+    archive.save_analysis(u, res_a)
+    res = export_recordings(archive, [u], tmp_path / "a", ["csv", "json", "edf", "wfdb"])
+    d = res.directory
+    doc = json.loads(next((d / "json").glob("*.json")).read_text(encoding="utf-8"))
+    results = doc["automatic_analysis"]["results"]
+    assert results[0]["engine"] == "checkmate-basic" and results[0]["beats"] == res_a.beats
+    beats_csv = next((d / "csv").glob("*_beats.csv")).read_text(encoding="utf-8").splitlines()
+    assert len(beats_csv) == len(res_a.beats) + 1
+    ann = wfdb.rdann(str(next((d / "wfdb").glob("*.hea")).with_suffix("")), "qrs")
+    assert list(ann.sample) == res_a.beats and set(ann.symbol) == {"Q"}
+    with pyedflib.EdfReader(str(next((d / "edf").glob("*.edf")))) as e:
+        texts = list(e.readAnnotations()[2])
+    assert any(t.startswith("auto hint checkmate-basic") for t in texts)
+    # ohne Analyse: kein Schlag-CSV, keine .qrs
+    res2 = export_recordings(archive, [u], tmp_path / "b", ["csv", "wfdb"], include_analysis=False)
+    assert not list((res2.directory / "csv").glob("*_beats.csv"))
+    assert not list((res2.directory / "wfdb").glob("*.qrs"))

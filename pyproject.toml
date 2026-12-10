@@ -1,6 +1,6 @@
 [project]
 name = "checkmate-pulsbit-ecg"
-version = "0.5.1"
+version = "0.6.0"
 description = "Reads, archives, shows and exports single-lead ECGs of a Checkme Plus device (USB/Bluetooth). Experimental – not a medical device. Not affiliated with the trademark owners."
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -29,6 +29,8 @@ Changelog = "https://github.com/cgdd-code/checkmate-pulsbit-ecg/blob/main/CHANGE
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]
+# Zweite Analyse-Engine (NeuroKit2, MIT): Gegencheck und P/QRS/T-Abgrenzung
+analysis = ["neurokit2>=0.2.10"]
 
 [project.scripts]
 checkmate-pulsbit-ecg = "checkmate_pulsbit_ecg.cli:main"

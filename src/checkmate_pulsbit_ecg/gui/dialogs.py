@@ -1,4 +1,4 @@
-"""Dialoge: Hinweis beim ersten Start, Auslesen, Export, Personen, Einstellungen, Über."""
+"""Dialoge: Hinweis beim ersten Start, Auslesen, Analyse, Export, Personen, Einstellungen, Über."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from PySide6.QtCore import QSettings, QStandardPaths, Qt, QThread
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
-    QRadioButton, QSpinBox, QVBoxLayout, QWidget,
+    QProgressBar, QRadioButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from .. import APP_NAME, PROJECT_URL, __version__
@@ -17,7 +17,7 @@ from ..archive import Archive
 from ..dsp.filters import FilterSpec
 from ..export import FORMATS
 from . import texts
-from .worker import ReadWorker
+from .worker import AnalysisWorker, ReadWorker
 
 DISCLAIMER_VERSION = "1"
 
@@ -107,6 +107,139 @@ class ReadDialog(QDialog):
             super().closeEvent(e)
 
 
+def auto_analyze(settings: QSettings) -> bool:
+    return settings.value("auto_analyze", "true") in (True, "true")
+
+
+class AnalysisDialog(QDialog):
+    """Engines und Aufnahmen für die automatische Analyse wählen."""
+
+    def __init__(self, parent, n_selected: int, n_shown: int, n_all: int):
+        super().__init__(parent)
+        from ..analysis import registry
+
+        self.setWindowTitle(self.tr("Automatic analysis"))
+        lay = QVBoxLayout(self)
+        form = QFormLayout()
+        eng_box = QWidget()
+        el = QVBoxLayout(eng_box)
+        el.setContentsMargins(0, 0, 0, 0)
+        self.engine_boxes: list[tuple[str, QCheckBox]] = []
+        t_missing = self.tr("not installed")
+        for e in registry.engines():
+            ok, reason = e.available()
+            cb = QCheckBox(f"{e.name} {e.version}" + ("" if ok else f" – {t_missing}"))
+            cb.setChecked(ok)
+            cb.setEnabled(ok)
+            if not ok:
+                cb.setToolTip(reason)
+            self.engine_boxes.append((e.key, cb))
+            el.addWidget(cb)
+        form.addRow(self.tr("Engines:"), eng_box)
+        scope_box = QWidget()
+        sl = QVBoxLayout(scope_box)
+        sl.setContentsMargins(0, 0, 0, 0)
+        self.scope = QButtonGroup(self)
+        for i, (key, text, n) in enumerate((
+            ("selected", self.tr("Selected recordings (%1)"), n_selected),
+            ("shown", self.tr("All recordings in the list (%1)"), n_shown),
+            ("all", self.tr("Entire archive (%1)"), n_all),
+        )):
+            rb = QRadioButton(text.replace("%1", str(n)))
+            rb.setProperty("key", key)
+            rb.setEnabled(n > 0)
+            self.scope.addButton(rb, i)
+            sl.addWidget(rb)
+        (self.scope.button(0) if n_selected else self.scope.button(1) if n_shown else self.scope.button(2)).setChecked(True)
+        form.addRow(self.tr("Recordings:"), scope_box)
+        self.only_missing = QCheckBox(self.tr("Skip recordings that already have a result of this engine"))
+        self.only_missing.setChecked(True)
+        form.addRow("", self.only_missing)
+        lay.addLayout(form)
+        note = QLabel(self.tr("Results are hints, not a diagnosis. They are stored in addition to the original "
+                              "recording, together with engine name and version; the recording itself is not changed."))
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def engine_keys(self) -> list[str]:
+        return [k for k, cb in self.engine_boxes if cb.isChecked()]
+
+    def scope_key(self) -> str:
+        return self.scope.checkedButton().property("key")
+
+
+class AnalysisRunDialog(QDialog):
+    """Fortschritt der Analyse. Liest die Aufnahmen im GUI-Thread, rechnet im Worker-Thread, speichert im GUI-Thread."""
+
+    def __init__(self, parent, archive: Archive, uuids: list[str], engine_keys: list[str]):
+        super().__init__(parent)
+        from ..analysis import AnalysisInput
+
+        self.archive = archive
+        self.saved = 0
+        self.errors: list[str] = []
+        self.setWindowTitle(self.tr("Automatic analysis"))
+        self.setMinimumSize(480, 240)
+        lay = QVBoxLayout(self)
+        self.bar = QProgressBar()
+        lay.addWidget(self.bar)
+        self.log = QPlainTextEdit(readOnly=True)
+        lay.addWidget(self.log)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.buttons.rejected.connect(self._cancel)
+        lay.addWidget(self.buttons)
+        jobs = []
+        for u in uuids:
+            try:
+                jobs.append((u, AnalysisInput.from_ecg(archive.ecg(u))))
+            except Exception as e:  # noqa: BLE001
+                self.errors.append(f"{u}: {e}")
+        self.bar.setRange(0, max(1, len(jobs) * len(engine_keys)))
+        self.thread = QThread(self)
+        self.worker = AnalysisWorker(jobs, engine_keys)
+        self.worker.moveToThread(self.thread)
+        self.thread.started.connect(self.worker.run)
+        self.worker.progress.connect(lambda done, _total: self.bar.setValue(done))
+        self.worker.result.connect(self._store)
+        self.worker.failed.connect(self._failed)
+        self.worker.finished.connect(self._done)
+        self.thread.start()
+
+    def _store(self, uuid: str, result) -> None:
+        self.archive.save_analysis(uuid, result)
+        self.saved += 1
+
+    def _failed(self, uuid: str, engine: str, msg: str) -> None:
+        self.errors.append(f"{engine}: {msg}")
+        self.log.appendPlainText(f"{engine}: {msg}")
+
+    def _cancel(self) -> None:
+        self.worker.cancel()
+        self.log.appendPlainText(self.tr("Cancelling …"))
+
+    def _done(self) -> None:
+        self.thread.quit()
+        self.thread.wait(5000)
+        if self.errors:
+            self.log.appendPlainText(self.tr("%1 results stored.").replace("%1", str(self.saved)))
+            self.buttons.rejected.disconnect()
+            self.buttons.setStandardButtons(QDialogButtonBox.Close)
+            self.buttons.rejected.connect(self.accept)
+        else:
+            self.accept()
+
+    def closeEvent(self, e) -> None:
+        if self.thread.isRunning():
+            self._cancel()
+            e.ignore()
+        else:
+            super().closeEvent(e)
+
+
 class ExportDialog(QDialog):
     def __init__(self, parent, n_selected: int, n_shown: int, n_all: int, display_spec: FilterSpec):
         super().__init__(parent)
@@ -146,6 +279,9 @@ class ExportDialog(QDialog):
         self.use_filter = QCheckBox(self.tr("Apply display filter (%1)").replace("%1", texts.filter_text(display_spec)))
         self.use_filter.setEnabled(not display_spec.is_raw)
         form.addRow(self.tr("Signal:"), self.use_filter)
+        self.with_analysis = QCheckBox(self.tr("Include stored automatic analysis (hints, R peaks)"))
+        self.with_analysis.setChecked(True)
+        form.addRow("", self.with_analysis)
 
         dir_box = QWidget()
         dl = QHBoxLayout(dir_box)
@@ -285,6 +421,9 @@ class ReportDialog(QDialog):
         self.use_filter = QCheckBox(self.tr("Apply display filter (%1)").replace("%1", texts.filter_text(display_spec)))
         self.use_filter.setEnabled(not display_spec.is_raw)
         form.addRow(self.tr("Signal:"), self.use_filter)
+        self.with_analysis = QCheckBox(self.tr("Include stored automatic analysis and R-peak marks (hints)"))
+        self.with_analysis.setChecked(True)
+        form.addRow("", self.with_analysis)
 
         file_box = QWidget()
         fl = QHBoxLayout(file_box)
@@ -339,6 +478,9 @@ class SettingsDialog(QDialog):
             self.lang.addItem(label, key)
         self.lang.setCurrentIndex(max(0, self.lang.findData(settings.value("language", ""))))
         form.addRow(self.tr("Language (after restart):"), self.lang)
+        self.auto = QCheckBox(self.tr("Analyse new recordings automatically after reading (hints only)"))
+        self.auto.setChecked(auto_analyze(settings))
+        form.addRow(self.tr("Automatic analysis:"), self.auto)
         form.addRow(self.tr("Archive folder:"), QLabel(str(archive.dir)))
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._save)
@@ -348,6 +490,7 @@ class SettingsDialog(QDialog):
     def _save(self) -> None:
         self.archive.set_setting("backup_keep", str(self.backups.value()))
         self.settings.setValue("language", self.lang.currentData())
+        self.settings.setValue("auto_analyze", "true" if self.auto.isChecked() else "false")
         self.accept()
 
 

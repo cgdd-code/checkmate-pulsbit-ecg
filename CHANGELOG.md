@@ -4,15 +4,33 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
-## [Unreleased]
+## [0.6.0] – 2026-12-10
 
 ### Added
+- **Automatic analysis (hints, never diagnoses)** with an open plugin interface (`analysis/`):
+  - own engine **Checkmate Basic** (numpy/scipy): R peaks (Pan-Tompkins-like, automatic polarity), signal quality
+    (flat line, clipping, noise, beat-template correlation), HR, RR statistics, SDNN, RMSSD, pNN50, LF/HF (≥ 2 min),
+    hints for irregular rhythm compatible with atrial fibrillation, slow/fast heart rate, premature beats;
+  - optional engine **NeuroKit2** (`uv sync --extra analysis`, included in the built programs): same rhythm rules on
+    its own beat detection, plus QRS, QT, QTc (Bazett) and PR from P/QRS/T delineation;
+  - results stored in the archive in addition to the recording, with engine name, version and parameters;
+  - GUI: **Analyse …** (toolbar, context menu), automatic analysis after reading (setting), analysis panel,
+    R-peak marks on the paper; reports show the analysis and marks; exports add JSON results, a beat CSV, EDF+
+    annotations and a WFDB `.qrs` annotation file; command `analyze` in the CLI;
+  - `tools/validate_engines.py` and [docs/validation.md](docs/validation.md): results on MIT-BIH Arrhythmia and
+    MIT-BIH AF Database (PhysioNet).
 - macOS app bundle and DMG via PyInstaller (`scripts/build_macos.sh`, `packaging/`). Ad-hoc signed, not
   notarised; `Info.plist` carries the Bluetooth usage text, the disclaimer and the no-affiliation notice.
 - Windows program (ZIP with `Checkmate Pulsbit ECG.exe`) built by GitHub Actions for every version tag and attached
   to the GitHub release (`.github/workflows/release.yml`). Not signed (SmartScreen warning).
 - `--selftest [file]` for the GUI program: checks that all lazily loaded parts (hidapi, Bluetooth backend,
-  translations) are bundled; used after every build.
+  translations, analysis engines) are bundled; used after every build.
+
+### Changed
+- Archive schema 2 (table `analysis`); older archives are migrated automatically after the start-up backup. Older
+  program versions refuse to open a schema-2 archive.
+- EDF+ exports reserve 512 bytes per data record for annotations (program notice and analysis hints).
+- GitHub Actions use the Node-24 versions of checkout, setup-python and upload-artifact.
 
 ## [0.5.1] – 2026-12-09
 

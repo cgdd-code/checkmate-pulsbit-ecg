@@ -76,3 +76,21 @@ def test_errors(archive, tmp_path):
         create_report(archive, [], tmp_path / "x.pdf")
     with pytest.raises(ValueError):
         create_report(archive, _uuid(archive, "20261201080000"), tmp_path / "x.pdf", "poster")
+
+
+def test_analysis_in_report(archive, tmp_path):
+    from checkmate_pulsbit_ecg.analysis import AnalysisInput
+    from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+
+    all_ = [r["record_uuid"] for r in archive.recordings()]
+    for u in all_:
+        archive.save_analysis(u, BasicEngine().analyze(AnalysisInput.from_ecg(archive.ecg(u))))
+    one = _uuid(archive, "20261201080000")
+    _, doc = _pages(create_report(archive, one, tmp_path / "d.pdf", "detailed"))
+    text = doc.getAllText(0).text()
+    assert "hint, not a diagnosis" in text and "Checkmate Basic" in text
+    _, doc = _pages(create_report(archive, one, tmp_path / "n.pdf", "detailed", include_analysis=False))
+    assert "Checkmate Basic" not in doc.getAllText(0).text()
+    for variant in ("compact", "trend"):
+        _, doc = _pages(create_report(archive, all_, tmp_path / f"{variant}.pdf", variant))
+        assert "No rhythm abnormality" in doc.getAllText(0).text().replace("\n", " ")

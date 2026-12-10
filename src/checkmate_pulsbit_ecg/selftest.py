@@ -49,8 +49,27 @@ def checks() -> list[tuple[str, bool, str]]:
     except ImportError:
         registry = None  # Analyse-Paket (noch) nicht vorhanden
     if registry is not None:
+        import numpy as np
+
+        from .analysis import AnalysisInput
+
+        # Kurzes künstliches EKG (70/min); rechnet jede Engine einmal, damit auch lazy Importe geprüft sind
+        fs, n = 250.0, 2500
+        t = np.arange(n) / fs
+        mv = sum(np.exp(-((t - c) ** 2) / (2 * 0.01**2)) for c in np.arange(0.4, 10, 60 / 70))
+        mv = mv + 0.3 * sum(np.exp(-((t - c - 0.28) ** 2) / (2 * 0.045**2)) for c in np.arange(0.4, 10, 60 / 70))
         for eng in registry.engines():
             ok, reason = eng.available()
+            if ok:
+                try:
+                    res = eng.analyze(AnalysisInput(mv, fs))
+                    ok = len(res.beats) >= 10
+                    reason = f"{len(res.beats)} beats"
+                    if eng.key == "neurokit2":  # Wellenabgrenzung braucht weitere, lazy geladene Module
+                        ok = ok and bool(res.waves)
+                        reason += f", {len(res.waves)} wave types"
+                except Exception as e:  # noqa: BLE001
+                    ok, reason = False, f"{type(e).__name__}: {e}"
             out.append((f"engine {eng.key} {eng.version}", ok, reason))
     return out
 

@@ -97,3 +97,53 @@ def trademark() -> str:
         "“Checkme”, “Pulsebit” and “ViHealth” are trademarks of their respective owners. This project is independent "
         "and has no affiliation whatsoever with the trademark owners or manufacturers; it is not endorsed or reviewed "
         "by them.")
+
+
+# ---------------------------------------------------------------- Automatische Analyse (Hinweise, keine Diagnose)
+
+
+def analysis_title() -> str:
+    return QCoreApplication.translate("Texts", "Automatic analysis – hint, not a diagnosis")
+
+
+def hint_text(code: str) -> str:
+    return {
+        "irregular_rhythm_af_suspected": QCoreApplication.translate(
+            "Texts", "Irregular rhythm – pattern compatible with atrial fibrillation"),
+        "bradycardia": QCoreApplication.translate("Texts", "Slow heart rate"),
+        "tachycardia": QCoreApplication.translate("Texts", "Fast heart rate"),
+        "premature_beats": QCoreApplication.translate("Texts", "Premature beats"),
+        "no_rhythm_abnormality_detected": QCoreApplication.translate("Texts", "No rhythm abnormality detected"),
+    }.get(code, code)
+
+
+def quality_text(reason: str) -> str:
+    return {
+        "flat_line": QCoreApplication.translate("Texts", "flat line"),
+        "clipping": QCoreApplication.translate("Texts", "signal clipped"),
+        "too_few_beats": QCoreApplication.translate("Texts", "too few beats"),
+        "implausible_rr": QCoreApplication.translate("Texts", "implausible beat intervals"),
+        "inconsistent_beats": QCoreApplication.translate("Texts", "beat shapes inconsistent"),
+        "noisy": QCoreApplication.translate("Texts", "noisy signal"),
+        "quality_check_failed": QCoreApplication.translate("Texts", "quality check failed"),
+    }.get(reason, reason)
+
+
+def quality_summary(q) -> str:
+    if q.ok:
+        return QCoreApplication.translate("Texts", "signal quality sufficient")
+    return QCoreApplication.translate("Texts", "signal quality insufficient: %1").replace(
+        "%1", ", ".join(quality_text(r) for r in q.reasons))
+
+
+def hints_summary(result) -> str:
+    """Hinweise einer Engine als Text (mit Anzahl bei Extrasystolen)."""
+    if not result.quality.ok:
+        return QCoreApplication.translate("Texts", "no rhythm assessment (signal quality)")
+    out = []
+    for h in result.hints:
+        t = hint_text(h.code)
+        if h.code == "premature_beats" and h.detail.get("count"):
+            t += f" ({h.detail['count']})"
+        out.append(t)
+    return "; ".join(out)

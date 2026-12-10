@@ -78,3 +78,24 @@ def test_fit_to_width(window):
     assert abs(window.paper.width() - window.scroll.viewport().width()) <= 2
     window.fit.setChecked(False)
     assert window.zoom.isEnabled()
+
+
+def test_analysis_run_store_and_show(window):
+    from PySide6.QtCore import QTimer
+
+    from checkmate_pulsbit_ecg.gui.dialogs import AnalysisRunDialog
+
+    window.table.selectRow(0)
+    assert "not analysed yet" in window.analysis_info.text()
+    uuids = [r["record_uuid"] for r in window.model.rows]
+    dlg = AnalysisRunDialog(window, window.archive, uuids, ["checkmate-basic"])
+    QTimer.singleShot(20000, dlg.reject)  # Sicherung gegen Hängen
+    dlg.exec()
+    assert dlg.saved == len(uuids) and not dlg.errors
+    assert set(window.archive.analyzed_engines()) == set(uuids)
+    window.show_current()
+    text = window.analysis_info.text()
+    assert "Checkmate Basic" in text and "hint, not a diagnosis" in text
+    assert window.paper._beats is not None and len(window.paper._beats) > 10
+    window.show_beats.setChecked(False)
+    assert window.paper._beats is None

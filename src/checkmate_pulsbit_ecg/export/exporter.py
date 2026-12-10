@@ -8,9 +8,14 @@ Ordnerstruktur eines Exports::
       original/1dlc.dat           Listeneinträge der exportierten Aufnahmen (mit ``import-dir`` wieder einlesbar)
       original/<recordName>       unveränderte Gerätedateien
       csv/<basis>.csv             time_s, raw, mv (mv ggf. gefiltert)
+      csv/<basis>_beats.csv       R-Zacken der automatischen Analyse je Engine (falls vorhanden)
       json/<basis>.json           Metadaten, Messwerte, Befund, Zuordnung + Historie, Rohsamples
       edf/<basis>.edf             EDF+C
       wfdb/<basis>.hea/.dat       WFDB Format 16
+      wfdb/<basis>.qrs            R-Zacken der ersten Engine als WFDB-Annotation (Code „Q“, nicht klassifiziert)
+
+Ergebnisse der automatischen Analyse (Hinweise, keine Diagnose, mit Engine und Version) stehen im JSON unter
+``automatic_analysis`` und, wenn ``include_analysis`` gesetzt ist, zusätzlich als Schlag-CSV und WFDB-Annotation.
 
 ``<basis>`` = ``YYYYMMDD_HHMMSS_<SN>``. Gefiltert wird nur auf Wunsch (``spec``); das Original bleibt immer roh.
 """
@@ -29,7 +34,7 @@ from ..archive import Archive
 from ..device import formats
 from ..dsp.filters import FilterSpec, apply
 from .edf import write_edf
-from .wfdb import write_wfdb
+from .wfdb import write_wfdb, write_wfdb_annotations
 
 FORMATS = ("original", "csv", "json", "edf", "wfdb")
 
@@ -58,6 +63,7 @@ def export_recordings(
     target: Path,
     formats_: tuple[str, ...] | list[str] = FORMATS,
     spec: FilterSpec | None = None,
+    include_analysis: bool = True,
 ) -> ExportResult:
     unknown = set(formats_) - set(FORMATS)
     if unknown:
@@ -79,6 +85,11 @@ def export_recordings(
         res.files.append(p)
         return p
 
+    order: list[str] = []
+    if include_analysis:
+        from ..analysis import registry
+
+        order = [e.key for e in registry.engines()]
     manifest_records = []
     dlc_lines = []
     for row in rows:
@@ -121,6 +132,14 @@ def export_recordings(
             "filter": {"spec": spec.to_dict(), "description": spec.describe()},
             "original_sha256": row["ecg_sha256"],
         }
+        analyses = []
+        if include_analysis:
+            found = archive.latest_analyses(ruuid)
+            analyses = sorted(found.values(), key=lambda a: order.index(a.engine) if a.engine in order else len(order))
+        meta["automatic_analysis"] = {
+            "note": "Hinweis, keine Diagnose / hint, not a diagnosis",
+            "results": [a.to_dict() for a in analyses],
+        }
         manifest_records.append({"basis": basis, **{k: meta[k] for k in
                                 ("record_uuid", "record_name", "recorded_at_local", "person", "device_user_slot")}})
 
@@ -133,6 +152,12 @@ def export_recordings(
                 f.write("time_s,raw,mv\n")
                 for ti, ri, mi in zip(t, ecg.samples, mv):
                     f.write(f"{ti:.3f},{int(ri)},{mi:.5f}\n")
+            if analyses:
+                with out("csv", f"{basis}_beats.csv").open("w", encoding="utf-8", newline="\n") as f:
+                    f.write("engine,engine_version,sample,time_s\n")
+                    for a in analyses:
+                        for b in a.beats:
+                            f.write(f"{a.engine},{a.engine_version},{b},{b / fs:.3f}\n")
         if "json" in formats_:
             doc = {"program": _program(), "exported_at": created, **meta,
                    "hr_series": list(ecg.hr_series),
@@ -148,7 +173,11 @@ def export_recordings(
                       patient_name=person_names.get(row["person_id"]) or person,
                       equipment=equipment, label=f"ECG {mode.lead}",
                       prefilter=("" if spec.is_raw else spec.describe())[:80],
-                      annotations=[(0, f"{APP_NAME} {__version__}: not a medical device")])
+                      annotations=[(0, f"{APP_NAME} {__version__}: not a medical device")]
+                      + [(0, f"auto hint {a.engine} {a.engine_version}: "
+                             + ",".join(h.code for h in a.hints) if a.quality.ok else
+                          f"auto hint {a.engine} {a.engine_version}: signal quality insufficient")
+                         for a in analyses])
         if "wfdb" in formats_:
             d = target / "wfdb"
             d.mkdir(exist_ok=True)
@@ -158,6 +187,8 @@ def export_recordings(
                                  f"device diagnosis: {', '.join(ecg.diagnosis.texts)}",
                                  f"filter: {spec.describe()}"])
             res.files += [d / f"{basis}.hea", d / f"{basis}.dat"]
+            if analyses and analyses[0].beats:
+                res.files.append(write_wfdb_annotations(d, basis, "qrs", analyses[0].beats))
 
     if "original" in formats_ and dlc_lines:
         out("original", formats.LIST_FILE).write_bytes(b"".join(dlc_lines))

@@ -23,13 +23,15 @@ class EcgPaperView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._mv: np.ndarray | None = None
+        self._beats: np.ndarray | None = None
         self._fs = 250.0
         self._zoom = 1.0
         self._fit_width: int | None = None  # verfügbare Breite in Pixeln, wenn „An Fensterbreite anpassen“ aktiv
         self.setAutoFillBackground(False)
 
-    def set_signal(self, mv: np.ndarray | None, fs: float = 250.0) -> None:
+    def set_signal(self, mv: np.ndarray | None, fs: float = 250.0, beats=None) -> None:
         self._mv, self._fs = mv, fs
+        self._beats = None if beats is None else np.asarray(beats, dtype=int)
         self._relayout()
 
     def set_zoom(self, zoom: float) -> None:
@@ -78,7 +80,7 @@ class EcgPaperView(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         k = self.px_per_mm()
         p.scale(k, k)
-        paper.paint_strips(p, QPointF(MARGIN_MM, MARGIN_MM), self._mv, self._fs, screen=True)
+        paper.paint_strips(p, QPointF(MARGIN_MM, MARGIN_MM), self._mv, self._fs, screen=True, beats=self._beats)
         p.end()
 
 

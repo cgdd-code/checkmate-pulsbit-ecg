@@ -28,9 +28,11 @@ Bluetooth name `Pulsebit NNNN`; tested with firmware V2.2). Other Checkme or Pul
 - PDF reports for the doctor: detailed, compact, trend table – A4 landscape, true scale.
 - Local SQLite archive with immutable original files, automatic backups on every start (number configurable).
 - English and German user interface; more languages can be added without code changes ([TRANSLATING.md](TRANSLATING.md)).
+- Automatic analysis as **hints, never as diagnosis**, through an open plugin interface: own engine
+  (R peaks, signal quality, heart rate variability, hints for irregular rhythm/atrial fibrillation, slow/fast heart
+  rate, premature beats) and NeuroKit2 (additionally P/QRS/T delineation); results stored with engine name and version,
+  R peaks marked on the paper, in reports and exports. Validation against PhysioNet: [docs/validation.md](docs/validation.md).
 - Command line interface for scripting.
-
-Planned: an open interface for automatic rhythm analysis (as hints, never as diagnosis).
 
 ## Quick start
 

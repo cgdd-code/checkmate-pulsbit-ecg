@@ -94,3 +94,13 @@ def test_analysis_in_report(archive, tmp_path):
     for variant in ("compact", "trend"):
         _, doc = _pages(create_report(archive, all_, tmp_path / f"{variant}.pdf", variant))
         assert "No rhythm abnormality" in doc.getAllText(0).text().replace("\n", " ")
+
+
+def test_scale_in_report(archive, tmp_path):
+    from checkmate_pulsbit_ecg.gui import paper
+
+    uid = _uuid(archive, "20261210090000")  # 60 s
+    n, doc = _pages(create_report(archive, uid, tmp_path / "s.pdf", "detailed", scale=paper.Scale(50, 20, True)))
+    assert n > 2  # 12 Zeilen à 5 s, doppelt hoch
+    text = doc.getAllText(0).text()
+    assert "50 mm/s" in text and "20 mm/mV" in text and "inverted" in text

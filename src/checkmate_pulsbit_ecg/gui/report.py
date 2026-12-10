@@ -7,7 +7,7 @@ Varianten:
 - ``trend``: Tabelle der Messwerte aller gewählten Aufnahmen.
 Optional die gespeicherten Ergebnisse der automatischen Analyse (Hinweis, keine Diagnose, mit Engine und Version) und
 die R-Zacken-Markierungen der ersten Engine.
-A4 quer, Papier im Originalmaßstab 25 mm/s und 10 mm/mV. Jede Seite trägt den Hinweis „kein Medizinprodukt“.
+A4 quer, Papier im Originalmaßstab (Standard 25 mm/s und 10 mm/mV, wählbar über ``paper.Scale``). Jede Seite trägt den Hinweis „kein Medizinprodukt“.
 Benötigt eine QGuiApplication (Schriften); Texte über die aktive Qt-Übersetzung.
 """
 
@@ -76,6 +76,7 @@ class _Doc:
         self.k = self.writer.resolution() / 25.4
         self.page = 1
         self.created = dt.datetime.now()
+        self.scale = paper.DEFAULT_SCALE
         self.footer()
 
     # --- Grundfunktionen (Positionen in mm, Schrift in pt) -------------------------------------------
@@ -103,11 +104,15 @@ class _Doc:
         self.p.setPen(pen)
         self.p.drawLine(QPointF(x0 * self.k, y0 * self.k), QPointF(x1 * self.k, y1 * self.k))
 
+    @property
+    def row_h(self) -> float:
+        return self.scale.row_height(ROW_H)
+
     def strips(self, x, y, mv, fs, first_row, rows, beats=None) -> None:
         self.p.save()
         self.p.scale(self.k, self.k)
-        paper.paint_strips(self.p, QPointF(x, y), mv, fs, row_height_mm=ROW_H, first_row=first_row, rows=rows,
-                           screen=False, beats=None if beats is None else np.asarray(beats))
+        paper.paint_strips(self.p, QPointF(x, y), mv, fs, row_height_mm=self.row_h, first_row=first_row, rows=rows,
+                           screen=False, beats=None if beats is None else np.asarray(beats), scale=self.scale)
         self.p.restore()
 
     @property
@@ -177,6 +182,13 @@ def _analysis_lines(r: _Rec) -> str:
     return "\n".join(out)
 
 
+def _signal_text(doc: _Doc, spec: FilterSpec) -> str:
+    s = f"{texts.filter_text(spec)} · {doc.scale.text()}"
+    if doc.scale.invert:
+        s += " · " + QCoreApplication.translate("Report", "inverted")
+    return s
+
+
 def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -> float:
     e = r.ecg
     doc.text(M_L, y, CONTENT_W * 0.7, f"{title} – {r.person}", 14, bold=True)
@@ -195,7 +207,7 @@ def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -
            if e.plausibility_warnings() else [])
         + ([(texts.analysis_title(), _analysis_lines(r))] if r.analyses else []),
         [(QCoreApplication.translate("Report", "Device"), _device(r)),
-         (QCoreApplication.translate("Report", "Signal"), f"{texts.filter_text(spec)} · 25 mm/s · 10 mm/mV"),
+         (QCoreApplication.translate("Report", "Signal"), _signal_text(doc, spec)),
          (QCoreApplication.translate("Report", "Program"), f"{APP_NAME} {__version__}"),
          (QCoreApplication.translate("Report", "Project"), PROJECT_URL)],
     ]
@@ -221,10 +233,10 @@ def _detailed(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> Non
         if i or not first:
             y = doc.new_page()
         y = _record_header(doc, y, r, spec, QCoreApplication.translate("Report", "ECG report"))
-        total = paper.row_count(len(r.mv), r.ecg.sample_rate_hz)
+        total = paper.row_count(len(r.mv), r.ecg.sample_rate_hz, doc.scale.row_seconds)
         done = 0
         while done < total:
-            fit = max(1, int((doc.bottom - y) // ROW_H))
+            fit = max(1, int((doc.bottom - y) // doc.row_h))
             n = min(fit, total - done)
             doc.strips(M_L, y, r.mv, r.ecg.sample_rate_hz, done, n, r.beats)
             done += n
@@ -248,7 +260,7 @@ def _overview_header(doc: _Doc, y: float, recs: list[_Rec], spec: FilterSpec, ti
         QCoreApplication.translate("Report", "%1 recordings from %2 to %3").replace("%1", str(len(recs))).replace("%2", _fmt_dt(first)).replace(
             "%3", _fmt_dt(last)),
         f"{_lbl('Device')}: {'; '.join(devices)}",
-        f"{_lbl('Signal')}: {texts.filter_text(spec)} · 25 mm/s · 10 mm/mV · {APP_NAME} {__version__} · {PROJECT_URL}",
+        f"{_lbl('Signal')}: {_signal_text(doc, spec)} · {APP_NAME} {__version__} · {PROJECT_URL}",
     ]
     for s in lines:
         y += doc.text(M_L, y, CONTENT_W, s, 8.5) + 0.5
@@ -261,7 +273,7 @@ def _compact(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None
     y = _overview_header(doc, y, recs, spec, QCoreApplication.translate("Report", "ECG overview"))
     fs_rows = 1
     for r in recs:
-        block = 6 + ROW_H * fs_rows + 3
+        block = 6 + doc.row_h * fs_rows + 3
         if y + block > doc.bottom:
             y = doc.new_page()
         e = r.ecg
@@ -272,7 +284,7 @@ def _compact(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None
             head += f" · {_lbl('Auto')}: {texts.hints_summary(r.analyses[0])}"
         y += doc.text(M_L, y, CONTENT_W, head, 8.5, bold=True) + 0.5
         doc.strips(M_L, y, r.mv, e.sample_rate_hz, 0, fs_rows, r.beats)
-        y += ROW_H * fs_rows + 3
+        y += doc.row_h * fs_rows + 3
 
 
 def _trend(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None:
@@ -322,6 +334,7 @@ def create_report(
     spec: FilterSpec | None = None,
     add_trend: bool = False,
     include_analysis: bool = True,
+    scale: paper.Scale | None = None,
 ) -> Path:
     if variant not in VARIANTS:
         raise ValueError(f"Unbekannte Berichtsvariante: {variant}")
@@ -347,6 +360,7 @@ def create_report(
                          analyses))
     titles = {"detailed": QCoreApplication.translate("Report", "ECG report"), "compact": QCoreApplication.translate("Report", "ECG overview"), "trend": QCoreApplication.translate("Report", "ECG measurements over time")}
     doc = _Doc(path, f"{titles[variant]} – {APP_NAME}")
+    doc.scale = scale or paper.DEFAULT_SCALE
     try:
         {"detailed": _detailed, "compact": _compact, "trend": _trend}[variant](doc, recs, spec, True)
         if add_trend and variant != "trend":

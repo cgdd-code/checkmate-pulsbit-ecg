@@ -182,3 +182,41 @@ def test_docs_image_links_exist():
     for md in (root / "README.md", root / "README.de.md", root / "docs" / "GUIDE.md", root / "docs" / "ANLEITUNG.md"):
         for target in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md.read_text(encoding="utf-8")):
             assert (md.parent / target).exists(), f"{md.name}: {target}"
+
+
+def test_paper_scale_and_caliper(window):
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+
+    from checkmate_pulsbit_ecg.gui import paper
+    from checkmate_pulsbit_ecg.gui.views import MARGIN_MM
+
+    window.fit.setChecked(False)
+    window.speed.setCurrentIndex(window.speed.findData(50.0))
+    window.gain.setCurrentIndex(window.gain.findData(20.0))
+    view = window.paper
+    assert view.scale() == paper.Scale(50.0, 20.0, False)
+    assert window.settings.value("speed_mm_s") in (50.0, "50.0", "50")
+    assert "50 mm/s" in window.info.text()
+
+    k = view.px_per_mm()
+    rh = view.scale().row_height()
+    y = (MARGIN_MM + rh * paper.baseline_ratio()) * k
+
+    def mouse(kind, x_mm, y_px, buttons=Qt.LeftButton):
+        pos = QPointF((MARGIN_MM + paper.LEFT_MM + x_mm) * k, y_px)
+        ev = QMouseEvent(kind, pos, pos, Qt.LeftButton, buttons, Qt.NoModifier)
+        {QEvent.MouseButtonPress: view.mousePressEvent, QEvent.MouseMove: view.mouseMoveEvent,
+         QEvent.MouseButtonRelease: view.mouseReleaseEvent}[kind](ev)
+
+    mouse(QEvent.MouseButtonPress, 10.0, y)  # 0,2 s
+    mouse(QEvent.MouseMove, 10.0 + 40.0, y - 20 * k)  # +0,8 s bei 50 mm/s, +1 mV bei 20 mm/mV
+    mouse(QEvent.MouseButtonRelease, 10.0 + 40.0, y - 20 * k, Qt.NoButton)
+    dt_s, dmv = view.caliper()
+    assert dt_s == pytest.approx(0.8, abs=0.004)
+    assert dmv == pytest.approx(1.0, abs=0.01)
+    assert "800 ms" in window.caliper_label.text() and "75/min" in window.caliper_label.text()
+    view.grab()  # Zeichnen mit Messzirkel
+    mouse(QEvent.MouseButtonPress, 5.0, y)
+    mouse(QEvent.MouseButtonRelease, 5.0, y, Qt.NoButton)
+    assert view.caliper() is None

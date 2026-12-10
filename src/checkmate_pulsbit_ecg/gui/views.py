@@ -18,7 +18,13 @@ MARGIN_MM = 4.0
 
 
 class EcgPaperView(QWidget):
-    """Zeigt eine Aufnahme auf Millimeterpapier, Zeilen à 10 s (in einer QScrollArea verwenden)."""
+    """Zeigt eine Aufnahme auf Millimeterpapier (in einer QScrollArea verwenden), mit Messzirkel.
+
+    Messzirkel: auf dem Papier ziehen → Δt (ms), Frequenz (/min) und ΔmV; Klick ohne Ziehen oder Esc löscht ihn.
+    """
+
+    CALIPER = QColor(0, 110, 190)
+    caliper_changed = Signal(object)  # (dt_s, dmv) oder None
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -27,12 +33,26 @@ class EcgPaperView(QWidget):
         self._fs = 250.0
         self._zoom = 1.0
         self._fit_width: int | None = None  # verfügbare Breite in Pixeln, wenn „An Fensterbreite anpassen“ aktiv
+        self._scale = paper.DEFAULT_SCALE
+        self._cal: tuple[QPointF, QPointF] | None = None  # Messzirkel in mm (Papierkoordinaten)
         self.setAutoFillBackground(False)
+        self.setFocusPolicy(Qt.ClickFocus)
+        self.setCursor(Qt.CrossCursor)
 
     def set_signal(self, mv: np.ndarray | None, fs: float = 250.0, beats=None) -> None:
         self._mv, self._fs = mv, fs
         self._beats = None if beats is None else np.asarray(beats, dtype=int)
+        self.clear_caliper()
         self._relayout()
+
+    def set_scale(self, scale: paper.Scale) -> None:
+        if scale != self._scale:
+            self._scale = scale
+            self.clear_caliper()
+            self._relayout()
+
+    def scale(self) -> paper.Scale:
+        return self._scale
 
     def set_zoom(self, zoom: float) -> None:
         self._zoom = zoom
@@ -59,7 +79,7 @@ class EcgPaperView(QWidget):
 
     def _size_mm(self) -> tuple[float, float]:
         n = 0 if self._mv is None else len(self._mv)
-        w, h = paper.strip_size_mm(max(n, 1), self._fs)
+        w, h = paper.strip_size_mm(max(n, 1), self._fs, scale=self._scale)
         return w + 2 * MARGIN_MM, h + 2 * MARGIN_MM
 
     def sizeHint(self) -> QSize:
@@ -72,6 +92,94 @@ class EcgPaperView(QWidget):
         self.updateGeometry()
         self.update()
 
+    def time_to_px(self, t_s: float) -> tuple[float, float]:
+        """Zeitpunkt → Pixel (x, y oben in der Zeile); zum Hinscrollen von außen (Übersichtszeile)."""
+        sc = self._scale
+        row = int(t_s // sc.row_seconds)
+        x = MARGIN_MM + paper.LEFT_MM + (t_s - row * sc.row_seconds) * sc.speed_mm_s
+        y = MARGIN_MM + row * sc.row_height()
+        k = self.px_per_mm()
+        return x * k, y * k
+
+    # --- Messzirkel -------------------------------------------------------------------------------
+
+    def _to_mm(self, pos) -> QPointF:
+        k = self.px_per_mm()
+        return QPointF(pos.x() / k - MARGIN_MM, pos.y() / k - MARGIN_MM)
+
+    def caliper(self) -> tuple[float, float] | None:
+        """(Δt in s, ΔmV) des Messzirkels oder ``None``."""
+        if self._cal is None or self._mv is None:
+            return None
+        a = paper.locate(self._cal[0].x(), self._cal[0].y(), len(self._mv), self._fs, self._scale)
+        b = paper.locate(self._cal[1].x(), self._cal[1].y(), len(self._mv), self._fs, self._scale)
+        if a is None or b is None:
+            return None
+        return abs(b[1] - a[1]), b[2] - a[2]
+
+    @staticmethod
+    def caliper_text(dt_s: float, dmv: float) -> str:
+        ms = dt_s * 1000
+        rate = f" · {60000 / ms:.0f}/min" if ms >= 200 else ""
+        return f"{ms:.0f} ms{rate} · {dmv:+.2f} mV"
+
+    def clear_caliper(self) -> None:
+        if self._cal is not None:
+            self._cal = None
+            self.caliper_changed.emit(None)
+            self.update()
+
+    def mousePressEvent(self, e) -> None:  # noqa: N802
+        if e.button() == Qt.LeftButton and self._mv is not None:
+            pt = self._to_mm(e.position())
+            self._cal = (pt, pt)
+            self.update()
+        super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e) -> None:  # noqa: N802
+        if self._cal is not None and e.buttons() & Qt.LeftButton:
+            self._cal = (self._cal[0], self._to_mm(e.position()))
+            self.caliper_changed.emit(self.caliper())
+            self.update()
+
+    def mouseReleaseEvent(self, e) -> None:  # noqa: N802
+        if self._cal is not None:
+            a, b = self._cal
+            if abs(a.x() - b.x()) < 0.5 and abs(a.y() - b.y()) < 0.5:
+                self.clear_caliper()
+            else:
+                self.caliper_changed.emit(self.caliper())
+        super().mouseReleaseEvent(e)
+
+    def keyPressEvent(self, e) -> None:  # noqa: N802
+        if e.key() == Qt.Key_Escape and self._cal is not None:
+            self.clear_caliper()
+            return
+        super().keyPressEvent(e)
+
+    def _paint_caliper(self, p: QPainter) -> None:
+        val = self.caliper()
+        if self._cal is None or val is None:
+            return
+        a, b = (QPointF(q.x() + MARGIN_MM, q.y() + MARGIN_MM) for q in self._cal)
+        pen = QPen(self.CALIPER)
+        pen.setCosmetic(True)
+        pen.setWidthF(1.5)
+        p.setPen(pen)
+        p.drawLine(QPointF(a.x(), a.y()), QPointF(b.x(), a.y()))  # waagrecht: Zeit
+        p.drawLine(QPointF(b.x(), a.y()), b)  # senkrecht: Spannung
+        for q in (a, QPointF(b.x(), a.y())):
+            p.drawLine(QPointF(q.x(), q.y() - 2), QPointF(q.x(), q.y() + 2))
+        font = QFont()
+        font.setPixelSize(3)
+        font.setBold(True)
+        p.setFont(font)
+        text = self.caliper_text(*val)
+        r = QRectF(min(a.x(), b.x()), a.y() - 6.5, 70, 4.5)
+        p.fillRect(QRectF(r.x(), r.y(), p.fontMetrics().horizontalAdvance(text) + 1.5, r.height()),
+                   QColor(255, 255, 255, 220))
+        p.drawText(r.adjusted(0.6, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter, text)
+
     def paintEvent(self, _event) -> None:
         p = QPainter(self)
         p.fillRect(self.rect(), QColor(245, 245, 245))
@@ -80,7 +188,9 @@ class EcgPaperView(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         k = self.px_per_mm()
         p.scale(k, k)
-        paper.paint_strips(p, QPointF(MARGIN_MM, MARGIN_MM), self._mv, self._fs, screen=True, beats=self._beats)
+        paper.paint_strips(p, QPointF(MARGIN_MM, MARGIN_MM), self._mv, self._fs, screen=True, beats=self._beats,
+                           scale=self._scale)
+        self._paint_caliper(p)
         p.end()
 
 

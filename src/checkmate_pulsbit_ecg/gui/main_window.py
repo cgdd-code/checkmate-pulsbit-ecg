@@ -17,7 +17,7 @@ from ..archive import Archive
 from ..device import formats
 from ..dsp.filters import apply
 from ..export import export_recordings
-from . import texts
+from . import paper, texts
 from .help import show_help
 from .dialogs import (
     AnalysisDialog, AnalysisRunDialog, ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog,
@@ -152,7 +152,27 @@ class MainWindow(QMainWindow):
         self.btn_next.setToolTip(self.tr("Next recording (Alt+Right)"))
         self.btn_next.setShortcut(QKeySequence("Alt+Right"))
         self.btn_next.clicked.connect(lambda: self.step_recording(1))
+        # Darstellung: Vorschub, Verstärkung, Umdrehen (nur Anzeige und Bericht, Daten bleiben unverändert)
+        self.speed = QComboBox()
+        for v in paper.SPEEDS:
+            self.speed.addItem(f"{v:g} mm/s", v)
+        self.gain = QComboBox()
+        for v in paper.GAINS:
+            self.gain.addItem(f"{v:g} mm/mV", v)
+        self.speed.setCurrentIndex(max(0, self.speed.findData(float(self.settings.value("speed_mm_s", 25.0)))))
+        self.gain.setCurrentIndex(max(0, self.gain.findData(float(self.settings.value("gain_mm_mv", 10.0)))))
+        self.invert = QCheckBox(self.tr("Invert"))
+        self.invert.setToolTip(self.tr("Show the curve upside down, e.g. if the electrodes were swapped"))
+        self.invert.setChecked(self.settings.value("invert", "false") in (True, "true"))
+        self.caliper_label = QLabel(self.tr("Caliper: drag on the ECG"))
+        self.caliper_label.setToolTip(self.tr("Drag on the ECG to measure time (ms, /min) and voltage (mV); "
+                                              "click or Esc removes the caliper"))
         self.paper = EcgPaperView()
+        self.paper.set_scale(self.scale())
+        self.paper.caliper_changed.connect(self._show_caliper)
+        for w in (self.speed, self.gain):
+            w.currentIndexChanged.connect(self._apply_scale)
+        self.invert.toggled.connect(self._apply_scale)
         scroll = QScrollArea()
         scroll.setWidget(self.paper)
         scroll.setAlignment(Qt.AlignLeft | Qt.AlignTop)
@@ -177,11 +197,20 @@ class MainWindow(QMainWindow):
         fl.addWidget(self.btn_prev)
         fl.addWidget(self.btn_next)
         fl.addWidget(self.filters, 1)
-        fl.addWidget(self.show_beats)
-        fl.addWidget(self.fit)
-        fl.addWidget(QLabel(self.tr("Zoom")))
-        fl.addWidget(self.zoom)
         bl.addLayout(fl)
+        dl = QHBoxLayout()
+        dl.addWidget(QLabel(self.tr("Paper:")))
+        dl.addWidget(self.speed)
+        dl.addWidget(self.gain)
+        dl.addWidget(self.invert)
+        dl.addSpacing(12)
+        dl.addWidget(self.show_beats)
+        dl.addWidget(self.fit)
+        dl.addWidget(QLabel(self.tr("Zoom")))
+        dl.addWidget(self.zoom)
+        dl.addSpacing(12)
+        dl.addWidget(self.caliper_label, 1)
+        bl.addLayout(dl)
         bl.addWidget(self.info)
         bl.addWidget(self.analysis_info)
         bl.addWidget(scroll, 1)
@@ -208,6 +237,22 @@ class MainWindow(QMainWindow):
         if obj is self.scroll.viewport() and event.type() == QEvent.Resize:
             self._apply_fit()
         return super().eventFilter(obj, event)
+
+    def scale(self) -> paper.Scale:
+        return paper.Scale(self.speed.currentData(), self.gain.currentData(), self.invert.isChecked())
+
+    def _apply_scale(self) -> None:
+        sc = self.scale()
+        self.settings.setValue("speed_mm_s", sc.speed_mm_s)
+        self.settings.setValue("gain_mm_mv", sc.gain_mm_mv)
+        self.settings.setValue("invert", "true" if sc.invert else "false")
+        self.paper.set_scale(sc)
+        self._apply_fit()
+        self.show_current()
+
+    def _show_caliper(self, val) -> None:
+        self.caliper_label.setText(self.tr("Caliper: %1").replace("%1", EcgPaperView.caliper_text(*val))
+                                   if val else self.tr("Caliper: drag on the ECG"))
 
     def _apply_fit(self) -> None:
         on = self.fit.isChecked()
@@ -302,7 +347,10 @@ class MainWindow(QMainWindow):
         warn = ecg.plausibility_warnings()
         t_user, t_dev = self.tr("device user"), self.tr("Device")
         t_find, t_filter = self.tr("Device finding (automatic, not a diagnosis)"), self.tr("Filter")
-        t_scale = self.tr("paper 25 mm/s · 10 mm/mV, scaled on screen")
+        sc = self.scale()
+        t_scale = self.tr("paper %1, scaled on screen").replace("%1", sc.text())
+        if sc.invert:
+            t_scale += " · " + self.tr("inverted")
         parts = [
             f"<b>{self.model.data(self.model.index(row, 0))}</b> · {self.model.data(self.model.index(row, 2))} · "
             f"{t_user}: {texts.user_label(formats.USER_SLOT_NAMES.get(r['device_user_slot']))}",
@@ -474,7 +522,7 @@ class MainWindow(QMainWindow):
         try:
             path = create_report(self.archive, uuids, dlg.target.text(), dlg.variant_key(), dlg.spec(),
                                  add_trend=dlg.add_trend.isChecked(),
-                                 include_analysis=dlg.with_analysis.isChecked())
+                                 include_analysis=dlg.with_analysis.isChecked(), scale=self.scale())
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, self.tr("Report"), str(e))
             return

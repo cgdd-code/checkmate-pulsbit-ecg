@@ -274,3 +274,33 @@ def test_note_dialog_list_and_report(window, tmp_path, monkeypatch):
     d = QPdfDocument()
     d.load(str(pdf))
     assert "Treppensteigen" in d.getAllText(0).text()
+
+
+def test_only_filter_and_hr_range(window):
+    from checkmate_pulsbit_ecg.analysis.base import AnalysisResult, Hint, Quality
+
+    rows = window.model.rows
+    a, b = rows[0]["record_uuid"], rows[1]["record_uuid"]
+    window.archive.save_analysis(a, AnalysisResult("x", "X", "1", {}, Quality(True),
+                                                   hints=[Hint("irregular_rhythm_af_suspected")]))
+    window.archive.save_analysis(b, AnalysisResult("x", "X", "1", {}, Quality(True),
+                                                   hints=[Hint("no_rhythm_abnormality_detected")]))
+    window.archive.set_note(b, "", ["dizziness"])
+    n_all = window.model.rowCount()
+
+    def only(key):
+        window.only.setCurrentIndex(window.only.findData(key))
+        return {r["record_uuid"] for r in window.model.rows}
+
+    assert only("irregular_rhythm_af_suspected") == {a}
+    assert only("any_hint") == {a}
+    assert only("note") == {b}
+    assert only("tag:dizziness") == {b}
+    assert only("tag:chest_pain") == set()
+    assert sum(window.calendar._days.values()) == 0
+    assert len(only("all")) == n_all
+    hrs = sorted(r["hr"] for r in window.model.rows)
+    window.hr_min.setValue(hrs[-1])
+    window.hr_max.setValue(250)
+    window.use_hr.setChecked(True)
+    assert all(r["hr"] >= hrs[-1] for r in window.model.rows) and window.model.rowCount() >= 1

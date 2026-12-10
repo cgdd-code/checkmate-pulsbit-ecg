@@ -218,9 +218,11 @@ class DayCalendar(QCalendarWidget):
         if self._view is not None:
             self._view.viewport().installEventFilter(self)
 
-    def set_recording_days(self, days: dict[dt.date, int]) -> None:
+    def set_recording_days(self, days: dict[dt.date, int], keep_selection: bool = False) -> None:
+        """Tage mit Aufnahmen markieren; ohne ``keep_selection`` fallen gewählte Tage ohne Aufnahme weg."""
         self._days = days
-        self.selected_days &= set(days)
+        if not keep_selection:
+            self.selected_days &= set(days)
         self._refresh()
 
     def clear_days(self) -> None:

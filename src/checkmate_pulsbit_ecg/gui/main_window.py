@@ -9,7 +9,7 @@ from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QLocale, QSetting
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
-    QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
+    QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
     QTabWidget, QTableView, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -99,6 +99,41 @@ class MainWindow(QMainWindow):
         rl.addWidget(QLabel("–"))
         rl.addWidget(self.date_to)
         form.addRow(self.use_range, rng)
+        # Nur Aufnahmen mit bestimmten Auffälligkeiten, Notizen oder Herzfrequenz (Geräte-HF)
+        from ..archive.store import NOTE_TAGS
+
+        self.only = QComboBox()
+        for key, label in (
+            ("all", self.tr("all recordings")),
+            ("device_abnormal", self.tr("device finding not regular")),
+            ("any_hint", self.tr("any analysis hint")),
+            ("irregular_rhythm_af_suspected", self.tr("hint: irregular rhythm / atrial fibrillation")),
+            ("premature_beats", self.tr("hint: premature beats")),
+            ("bradycardia", self.tr("hint: slow heart rate")),
+            ("tachycardia", self.tr("hint: fast heart rate")),
+            ("note", self.tr("with note or symptom")),
+        ):
+            self.only.addItem(label, key)
+        for tag in NOTE_TAGS:
+            self.only.addItem(self.tr("symptom: %1").replace("%1", texts.note_tag_text(tag)), "tag:" + tag)
+        self.only.currentIndexChanged.connect(self.refresh_list)
+        form.addRow(self.tr("Only:"), self.only)
+        self.use_hr = QCheckBox(self.tr("HR"))
+        self.use_hr.setToolTip(self.tr("Heart rate measured by the device, per minute"))
+        self.hr_min, self.hr_max = QSpinBox(), QSpinBox()
+        for w, v in ((self.hr_min, 40), (self.hr_max, 100)):
+            w.setRange(20, 250)
+            w.setValue(v)
+            w.setSuffix(" /min")
+            w.valueChanged.connect(self.refresh_list)
+        self.use_hr.toggled.connect(self.refresh_list)
+        hr_box = QWidget()
+        hl = QHBoxLayout(hr_box)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(self.hr_min)
+        hl.addWidget(QLabel("–"))
+        hl.addWidget(self.hr_max)
+        form.addRow(self.use_hr, hr_box)
         ll.addWidget(sel)
         cal_box = QGroupBox(self.tr("Calendar (click days to select)"))
         cl = QVBoxLayout(cal_box)
@@ -378,9 +413,47 @@ class MainWindow(QMainWindow):
             kw["days"] = sorted(self.calendar.selected_days)
         return kw
 
+    def filter_rows(self, rows) -> list:
+        """Filter „Nur:“ und Herzfrequenz-Bereich (nach der Datenbankabfrage)."""
+        key = self.only.currentData() if hasattr(self, "only") else "all"
+        use_hr = hasattr(self, "use_hr") and self.use_hr.isChecked()
+        if key == "all" and not use_hr:
+            return list(rows)
+        hints = self.archive.hint_codes() if key not in ("all", "device_abnormal", "note") and \
+            not key.startswith("tag:") else {}
+        notes = self.archive.notes() if key == "note" or key.startswith("tag:") else {}
+        out = []
+        for r in rows:
+            diag = formats.DeviceDiagnosis(r["diagnosis"])
+            if use_hr and (diag.poor_signal or not self.hr_min.value() <= (r["hr"] or 0) <= self.hr_max.value()):
+                continue
+            codes = hints.get(r["record_uuid"], set())
+            note = notes.get(r["record_uuid"])
+            ok = {
+                "all": True,
+                "device_abnormal": not diag.regular,
+                "any_hint": bool(codes - {"no_rhythm_abnormality_detected"}),
+                "note": bool(note),
+            }.get(key)
+            if ok is None:
+                ok = (key[4:] in note.tags if note else False) if key.startswith("tag:") else key in codes
+            if ok:
+                out.append(r)
+        return out
+
     def refresh_list(self) -> None:
         selected = set(self.selected_uuids())
-        rows = self.archive.recordings(**self.query_kwargs())
+        rows = self.filter_rows(self.archive.recordings(**self.query_kwargs()))
+        kw = {k: v for k, v in self.query_kwargs().items() if k != "days"}
+        if self.only.currentData() != "all" or self.use_hr.isChecked() or kw:
+            # Kalender: nur Tage mit Aufnahmen, die Person/Zeitraum/„Nur“ erfüllen
+            days: dict = {}
+            for r in self.filter_rows(self.archive.recordings(**kw)):
+                d = dt.date.fromisoformat(r["recorded_at_local"][:10])
+                days[d] = days.get(d, 0) + 1
+            self.calendar.set_recording_days(days, keep_selection=True)
+        else:
+            self.calendar.set_recording_days(self.archive.recording_days(), keep_selection=True)
         self.model.set_rows(rows, self.person_labels(), self.archive.notes())
         days = sorted(self.calendar.selected_days)
         self.days_label.setText(", ".join(d.isoformat() for d in days) if days else self.tr("No days selected"))

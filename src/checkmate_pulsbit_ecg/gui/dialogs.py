@@ -203,11 +203,14 @@ class AnalysisRunDialog(QDialog):
         self.worker = AnalysisWorker(jobs, engine_keys)
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
-        self.worker.progress.connect(lambda done, _total: self.bar.setValue(done))
+        self.worker.progress.connect(self._progress)  # Methode (nicht Lambda): läuft im GUI-Thread
         self.worker.result.connect(self._store)
         self.worker.failed.connect(self._failed)
         self.worker.finished.connect(self._done)
         self.thread.start()
+
+    def _progress(self, done: int, _total: int) -> None:
+        self.bar.setValue(done)
 
     def _store(self, uuid: str, result) -> None:
         self.archive.save_analysis(uuid, result)

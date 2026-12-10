@@ -24,6 +24,9 @@ the development history; the code of those versions still reports `0.1.0.dev0` a
 - The selection panel scrolls if the window is small; the note column sits before the device finding.
 - `analysis/rr.py`: premature-beat rule moved to `premature_indices()` (same results, engine versions unchanged).
 
+### Fixed
+- Analysis dialog: the progress bar was updated from the worker thread (rare crash); now queued to the GUI thread.
+
 ## [0.7.0] – 2026-12-10
 
 ### Added

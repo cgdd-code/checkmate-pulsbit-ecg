@@ -1,0 +1,74 @@
+"""Selbsttest für gebaute Programme (PyInstaller): sind alle zur Laufzeit nachgeladenen Bausteine enthalten?
+
+Aufruf: ``<Programm> --selftest [Berichtsdatei]``. Fensterprogramme haben unter Windows keine Konsole (``sys.stdout``
+ist ``None``), deshalb kann der Bericht in eine Datei gehen. Rückgabewert 0 = alles da, 1 = etwas fehlt.
+"""
+
+from __future__ import annotations
+
+import importlib
+import sys
+import traceback
+from pathlib import Path
+
+
+def _bleak_backend() -> str:
+    if sys.platform == "darwin":
+        return "bleak.backends.corebluetooth.scanner"
+    if sys.platform == "win32":
+        return "bleak.backends.winrt.scanner"
+    return "bleak.backends.bluezdbus.scanner"
+
+
+def checks() -> list[tuple[str, bool, str]]:
+    """Liste (Prüfung, ok, Detail)."""
+    out: list[tuple[str, bool, str]] = []
+
+    def try_import(name: str) -> None:
+        try:
+            importlib.import_module(name)
+            out.append((f"import {name}", True, ""))
+        except Exception as e:  # noqa: BLE001
+            out.append((f"import {name}", False, f"{type(e).__name__}: {e}"))
+
+    for mod in ("hid", "bleak", _bleak_backend(), "numpy", "scipy.signal", "PySide6.QtWidgets", "PySide6.QtGui",
+                "checkmate_pulsbit_ecg.gui.main_window", "checkmate_pulsbit_ecg.gui.report",
+                "checkmate_pulsbit_ecg.export.exporter"):
+        try_import(mod)
+
+    try:
+        from .gui.app import I18N_DIR
+
+        qm = sorted(p.name for p in Path(I18N_DIR).glob("*.qm"))
+        out.append(("translations", bool(qm), ", ".join(qm) or f"keine .qm in {I18N_DIR}"))
+    except Exception as e:  # noqa: BLE001
+        out.append(("translations", False, f"{type(e).__name__}: {e}"))
+
+    try:
+        from .analysis import registry
+    except ImportError:
+        registry = None  # Analyse-Paket (noch) nicht vorhanden
+    if registry is not None:
+        for eng in registry.engines():
+            ok, reason = eng.available()
+            out.append((f"engine {eng.key} {eng.version}", ok, reason))
+    return out
+
+
+def run(report: str | None = None) -> int:
+    from . import APP_NAME, __version__
+
+    try:
+        results = checks()
+        lines = [f"{APP_NAME} {__version__} selftest ({sys.platform})"]
+        lines += [f"{'OK  ' if ok else 'FAIL'} {name}{(' – ' + detail) if detail else ''}" for name, ok, detail in results]
+        code = 0 if all(ok for _, ok, _ in results) else 1
+    except Exception:  # noqa: BLE001
+        lines, code = [traceback.format_exc()], 1
+    lines.append("RESULT: " + ("OK" if code == 0 else "FAIL"))
+    text = "\n".join(lines) + "\n"
+    if report:
+        Path(report).write_text(text, encoding="utf-8")
+    if sys.stdout is not None:
+        sys.stdout.write(text)
+    return code

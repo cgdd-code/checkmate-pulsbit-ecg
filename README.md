@@ -48,6 +48,16 @@ uv run checkmate-pulsbit-ecg-gui
 
 Details, Bluetooth permissions and troubleshooting: [docs/GUIDE.md](docs/GUIDE.md).
 
+macOS app bundle (`dist/Checkmate Pulsbit ECG.app` and a DMG; ad-hoc signed, not notarised, built for the
+architecture of the build Mac):
+
+```bash
+./scripts/build_macos.sh
+```
+
+Windows: every version tag builds `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` on GitHub Actions and attaches it to
+the release (unzip, run `Checkmate Pulsbit ECG.exe`; not signed, so SmartScreen asks once: “More info” → “Run anyway”).
+
 ## Status
 
 | Part | State |

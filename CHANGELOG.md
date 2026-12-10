@@ -4,6 +4,16 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [Unreleased]
+
+### Added
+- macOS app bundle and DMG via PyInstaller (`scripts/build_macos.sh`, `packaging/`). Ad-hoc signed, not
+  notarised; `Info.plist` carries the Bluetooth usage text, the disclaimer and the no-affiliation notice.
+- Windows program (ZIP with `Checkmate Pulsbit ECG.exe`) built by GitHub Actions for every version tag and attached
+  to the GitHub release (`.github/workflows/release.yml`). Not signed (SmartScreen warning).
+- `--selftest [file]` for the GUI program: checks that all lazily loaded parts (hidapi, Bluetooth backend,
+  translations) are bundled; used after every build.
+
 ## [0.5.1] – 2026-12-09
 
 ### Fixed

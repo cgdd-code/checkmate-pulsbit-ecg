@@ -41,7 +41,13 @@ def migrate_legacy_settings(settings: QSettings) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    app = QApplication(argv if argv is not None else sys.argv)
+    args = list(argv if argv is not None else sys.argv)
+    if "--selftest" in args:
+        from ..selftest import run
+
+        i = args.index("--selftest")
+        return run(args[i + 1] if i + 1 < len(args) else None)
+    app = QApplication(args)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_ID)

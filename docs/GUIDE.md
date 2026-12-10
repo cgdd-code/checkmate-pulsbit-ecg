@@ -3,135 +3,230 @@
 [Deutsch](ANLEITUNG.md)
 
 > **Experimental software – not a medical device – not a medical diagnosis.**
+> Device findings and automatic analyses are hints only. If you have symptoms, see a doctor.
 
-## 1. Requirements
+This guide is also built into the program: toolbar **Help** or **F1**.
 
-- A **Checkme Plus** device (see [README](../README.md)), with the supplied USB cable or Bluetooth.
-- macOS 12 or newer, or Windows 10/11 (64-bit). Linux works for development; device access is untested there.
-- [uv](https://docs.astral.sh/uv/) – installs the right Python version and all libraries. The setup scripts install it
-  if it is missing.
-- Git, to clone the repository.
+**Contents:** [1 Overview](#1-overview) · [2 Installation](#2-installation) · [3 First start](#3-first-start) ·
+[4 Reading the device](#4-reading-the-device) · [5 Persons](#5-persons-and-assignment) ·
+[6 Viewing](#6-viewing-recordings) · [7 Automatic analysis](#7-automatic-analysis-hint-not-a-diagnosis) ·
+[8 PDF report](#8-pdf-report) · [9 Export](#9-export) · [10 Settings](#10-settings-and-backups) ·
+[11 Shortcuts](#11-keyboard-shortcuts) · [12 Command line](#12-command-line) ·
+[13 Troubleshooting](#13-questions-and-troubleshooting) · [14 Development](#14-development)
+
+## 1. Overview
+
+![Main window](images/en/main.png)
+
+The main window has four areas:
+
+| Area | Purpose |
+|---|---|
+| **Toolbar** (top) | read the device, report, export, analysis, large ECG view, persons, settings, help, about |
+| **Selection** (left) | filter by person and period; **calendar** to pick single days |
+| **List** (right) | the recordings that match the selection, newest last; device values and device finding |
+| **ECG area** (bottom) | filter bar, details of the selected recording, automatic analysis, ECG on millimetre paper |
+
+The divider between list and ECG area can be dragged. All data are kept in a local archive on your computer; nothing is
+sent anywhere.
 
 ## 2. Installation
 
-### macOS
+### Ready-made program
+
+- **Windows 10/11 (64-bit):** download `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` from the
+  [releases](https://github.com/cgdd-code/checkmate-pulsbit-ecg/releases), unzip it and start
+  `Checkmate Pulsbit ECG.exe`. The program is not signed: SmartScreen asks once – “More info” → “Run anyway”.
+  No driver is needed; the device is a standard HID device, Bluetooth uses the Windows Bluetooth stack.
+- **macOS 12 or newer:** build the app yourself with `./scripts/build_macos.sh` (see below); the result is
+  `dist/Checkmate Pulsbit ECG.app` and a DMG. It is ad-hoc signed: on first start right-click → **Open**.
+
+### From the source code
+
+Requirements: Git and [uv](https://docs.astral.sh/uv/) (the setup scripts install uv if it is missing).
 
 ```bash
+# macOS / Linux
 git clone https://github.com/cgdd-code/checkmate-pulsbit-ecg.git
 cd checkmate-pulsbit-ecg
-./scripts/setup.sh          # installs uv if needed, Python 3.12, dependencies; runs the tests
-```
-
-USB access uses the `hidapi` Python package, which brings its own library; Homebrew’s `hidapi` is not required.
-
-### Windows
-
-```powershell
-git clone https://github.com/cgdd-code/checkmate-pulsbit-ecg.git
-cd checkmate-pulsbit-ecg
-powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-```
-
-No driver is needed: the device is a standard HID device. Bluetooth uses the Windows Bluetooth stack (WinRT).
-
-### Manual setup (any system)
-
-```bash
-uv sync --extra gui --extra analysis   # create .venv with all dependencies (analysis = NeuroKit2, optional)
-uv run pytest               # optional: run the tests
-```
-
-## 3. Start
-
-```bash
+./scripts/setup.sh          # uv, Python 3.12, dependencies; runs the tests
 uv run checkmate-pulsbit-ecg-gui
 ```
 
-On the first start you have to confirm the notice “experimental software, not a medical device”.
-The language follows the system; change it under **Settings → Language** (takes effect after a restart).
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/cgdd-code/checkmate-pulsbit-ecg.git
+cd checkmate-pulsbit-ecg
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+uv run checkmate-pulsbit-ecg-gui
+```
 
-**Archive location:** macOS `~/Library/Application Support/checkmate-pulsbit-ecg`, Windows
-`%LOCALAPPDATA%\checkmate-pulsbit-ecg`. An archive of the predecessor version (“ekg-archiv”) is copied over
-automatically on the first start; the old folder is left untouched.
+Manual setup on any system: `uv sync --extra gui --extra analysis` (`analysis` = NeuroKit2, optional).
+USB uses the Python package `hidapi`, which brings its own library; Homebrew’s `hidapi` is not required.
+
+## 3. First start
+
+- Confirm the notice “experimental software, not a medical device”. It stays visible in the status bar, on every report
+  page and in every export.
+- The language follows the system; change it under **Settings → Language** (takes effect after a restart).
+- **Archive folder:** macOS `~/Library/Application Support/checkmate-pulsbit-ecg`, Windows
+  `%LOCALAPPDATA%\checkmate-pulsbit-ecg`. It contains the database, the unchanged original files and the backups. An
+  archive of the predecessor version (“ekg-archiv”) is copied over automatically; the old folder is left untouched.
 
 ## 4. Reading the device
 
+The program only **reads** from the device. The single exception is setting the device clock, and only if you confirm
+it. Recordings already in the archive are skipped, so you can read as often as you like.
+
 ### Bluetooth
 
-1. Switch on Bluetooth on the device.
-2. Click **Read via Bluetooth**. You are asked whether to also set the device clock to the computer’s time; this is the
-   only command that writes to the device.
-3. The program looks for `Pulsebit …`, connects (no pairing) and loads only new recordings.
+1. Switch on Bluetooth on the device. Disconnect the vendor’s phone app if it is connected.
+2. Click **Read via Bluetooth**. You are asked whether to also set the device clock to the computer’s time.
+3. The program looks for `Pulsebit …`, connects (no pairing needed) and loads the new recordings. A progress dialog
+   shows each file.
 
-macOS asks once for Bluetooth permission for the terminal (or the app). Without it, the error says “Bluetooth device is
+macOS asks once for Bluetooth permission for the app (or the terminal). Without it, the error says “Bluetooth device is
 turned off”.
 
 ### USB
 
-1. Connect the cable. Click **Read via USB** first, then switch on **USB mode** on the device.
+1. Connect the cable directly (no hub). Click **Read via USB** first, then switch on **USB mode** on the device.
 2. The program waits until the device answers and reads everything in one go.
 3. The device leaves USB mode after each session. To read again, switch USB mode on again.
 
+After reading, new recordings are analysed automatically (can be switched off under **Settings**).
+
 ## 5. Persons and assignment
 
-- Device users A and B are created automatically as “User A” / “User B”. Rename them under **Persons**.
+- Device users A and B are created automatically as “User A” / “User B”. Rename them under **Persons** – e.g. with the
+  real names of the people who use the device.
 - Recordings from single-user mode are first “not assigned”. Select them (Shift/Ctrl for several), right-click →
   **Assign … to**. You can give a reason.
-- Wrongly attributed recordings are re-assigned the same way. **Assignment history** shows every change; the device’s
-  original attribution is always kept.
+- Wrongly attributed recordings are re-assigned the same way. **Assignment history** (right-click) shows every change
+  with time and reason; the device’s original attribution is always kept.
 
-## 6. Viewing
+## 6. Viewing recordings
 
-- Filter the list by person, period or by clicking days in the calendar (days with recordings are highlighted, selected
-  days get a green check mark; hovering a day shows the number of recordings).
-- **Large ECG view** (toolbar, Ctrl+L / Cmd+L) hides selection, calendar and list so the ECG fills the window;
-  **◀ / ▶** (Alt+← / Alt+→) step to the previous/next recording of the list, also in the large view.
-- The ECG is shown on millimetre paper, 10 s per row. **Fit to window width** (default) uses the full width; switch it
-  off to use the zoom slider (100 % ≈ real size).
-- Filters: choose a profile (Raw, Monitor, Diagnostic) or switch single filters. The original data never change.
+### List and calendar
 
-### Automatic analysis (hint, not a diagnosis)
+![Calendar with selected days](images/en/calendar.png)
 
-**Analyse …** (toolbar or context menu) runs the analysis engines on the selected recordings, the list or the whole
-archive. New recordings are analysed automatically after reading (switch off under **Settings**).
+- **Person** and **Period** narrow the list.
+- **Calendar:** days with recordings are tinted red and bold. Click days to select them – selected days get a
+  **green check mark** and frame, and the list shows only these days. Click again to deselect; **Clear day selection**
+  removes all. Hovering a day shows the number of recordings. Today has a thin blue outline.
+- The list shows date/time, duration, person, device user, heart rate, lead, electrodes and the **device finding**
+  (abnormal findings in red), oldest first.
 
-- **Checkmate Basic** (own engine): R peaks, signal quality, heart rate, RR statistics, heart rate variability
-  (SDNN, RMSSD, pNN50; LF/HF only for 5-minute recordings), hints for an irregular rhythm compatible with atrial
-  fibrillation, slow/fast heart rate and premature beats.
-- **NeuroKit2**: the same rhythm rules on its own R-peak detection, plus QRS, QT, QTc and PR from P/QRS/T
-  delineation – with hand electrodes these intervals are uncertain; compare them with the device values.
-- If the signal quality is insufficient, no rhythm hints are given.
-- Results are stored in addition to the recording, with engine name, version and parameters. **Mark R peaks** shows
-  the beats of the first engine on the paper.
-- Heart rate variability from 30-s recordings is only indicative.
+### Large ECG view and stepping through recordings
 
-## 7. Export
+![Large ECG view](images/en/large.png)
 
-**Export …** writes a folder with the chosen formats: original files (re-importable), CSV, JSON, EDF+, WFDB.
-Choose selected recordings, all in the list or the whole archive. The display filter can be applied (not to originals).
-Every export contains `LIESMICH.txt` and `export_manifest.json` with program version and notices.
-Stored analysis results go into the JSON (`automatic_analysis`), a beat list `csv/<basis>_beats.csv`, EDF+ annotations
-and a WFDB annotation file `wfdb/<basis>.qrs` (beats as “Q”, unclassified); can be switched off in the dialog.
+- **Large ECG view** (toolbar, Ctrl+L, on macOS Cmd+L) hides selection, calendar and list so the ECG fills the window.
+  Press it again to return. The setting is remembered.
+- **◀ / ▶** at the left of the filter bar (Alt+← / Alt+→) step to the previous/next recording of the list – also in
+  the large view.
+
+### ECG paper
+
+- The ECG is drawn on millimetre paper: 25 mm/s, 10 mm/mV, one row = 10 s, with calibration pulse (10 mm = 1 mV).
+- **Fit to window width** (default) uses the full width; switch it off to use the **Zoom** slider (100 % ≈ real size).
+- **Mark R peaks** shows the beats found by the automatic analysis as small triangles.
+
+### Filters
+
+The original data never change; filters only affect the display (and, if chosen, reports and exports).
+
+| Profile | Effect |
+|---|---|
+| **Raw** | unfiltered, exactly as recorded |
+| **Monitor** | high-pass 0.5 Hz, low-pass 40 Hz, mains filter 50 Hz – calm baseline, good for rhythm |
+| **Diagnostic** | high-pass 0.05 Hz, low-pass 100 Hz, mains 50 Hz – keeps the ST segment shape |
+| **Custom** | any combination of high-pass, median baseline, low-pass, mains filter (50/60 Hz) and smoothing |
+
+All filters are zero-phase (no time shift of the waves).
+
+## 7. Automatic analysis (hint, not a diagnosis)
+
+**Analyse …** (toolbar or right-click) runs the analysis engines on the selected recordings, all recordings of the list
+or the whole archive. Results are stored in addition to the recording, with engine name, version and parameters; the
+recording itself is never changed.
+
+![Analysis dialog](images/en/analysis.png)
+
+| Engine | What it does |
+|---|---|
+| **Checkmate Basic** (own engine) | R peaks, signal quality, heart rate, RR statistics, heart rate variability (SDNN, RMSSD, pNN50; LF/HF only for 5-minute recordings) and the rhythm hints below |
+| **NeuroKit2** (third-party, MIT licence) | the same rhythm rules on its own R-peak detection, plus QRS, QT, QTc and PR from P/QRS/T delineation |
+
+First a **signal-quality check** runs (flat line, clipping, too few beats, implausible intervals, noise). If the
+quality is insufficient, no rhythm hints are given – record again with good electrode contact.
+
+| Hint | Meaning |
+|---|---|
+| Irregular rhythm – pattern compatible with atrial fibrillation | beat intervals vary irregularly over the whole recording |
+| Premature beats (n) | single beats come clearly too early, followed by a pause |
+| Slow heart rate / Fast heart rate | mean heart rate below 50 or above 100 per minute |
+| No rhythm abnormality detected | none of the above in this recording |
+
+**Limits:** a single lead from hand electrodes is not a 12-lead ECG. Intervals (QRS, QT, PR) from NeuroKit2 are
+uncertain with hand electrodes – compare them with the device values. Heart rate variability from 30-s recordings is
+only indicative. On the public PhysioNet databases the own engine found 99 % of the beats and recognised 95 % of the
+atrial-fibrillation sections, but also flagged 16 % of non-AF sections – see [validation](validation.md). A hint is
+a reason to show the recording to a doctor, not a result.
 
 ## 8. PDF report
 
-**Report (PDF) …** creates a report for the doctor:
+![First page of a detailed report](images/en/report.png)
 
-- **Detailed:** header with times, person, device, lead, device measurements and finding, then the complete curve
-  (30 s = 1 page, 5 min = 5 pages).
-- **Compact:** one line and the first 10 s per recording.
-- **Trend:** table of the device measurements; can also be appended to the other variants.
+**Report (PDF) …** creates a report for the doctor (A4 landscape, true scale):
 
-Stored analysis results (hints, with engine and version) and the R-peak marks are included; can be switched off.
+- **Detailed:** header with times, person, device, lead, device measurements and finding, automatic analysis, then the
+  complete curve (30 s = 1 page, 5 min = 5 pages).
+- **Compact:** one line and the first 10 s per recording – good for many recordings.
+- **Trend:** table of the device measurements over time; can also be appended to the other variants.
 
-Print at **100 % / actual size** – then 25 mm = 1 s and the calibration pulse is 10 mm = 1 mV.
+Stored analysis results and R-peak marks are included; can be switched off. Print at **100 % / actual size** – then
+25 mm = 1 s and the calibration pulse is 10 mm = 1 mV.
 
-## 9. Settings and backups
+## 9. Export
 
-A backup of the database is made on every start (folder `backups`). The number kept is set under **Settings**
-(default 10, 0 = off).
+**Export …** writes a folder with the chosen formats, for the selected recordings, all in the list or the whole archive:
 
-## 10. Command line
+| Format | Content |
+|---|---|
+| Original | the device files unchanged (can be imported again) |
+| CSV | time (s), raw value and voltage (mV); beat list `csv/<name>_beats.csv` |
+| JSON | all metadata, device values, finding, `automatic_analysis` |
+| EDF+ | for EDF viewers (e.g. EDFbrowser); analysis as annotations |
+| WFDB | PhysioNet format; beats as annotation file `wfdb/<name>.qrs` |
+
+The display filter can be applied (not to originals). Every export contains `LIESMICH.txt` and
+`export_manifest.json` with program version and notices.
+
+## 10. Settings and backups
+
+| Setting | Meaning |
+|---|---|
+| Database backups kept | a backup is made on every start (folder `backups`); default 10, 0 = off |
+| Language | system language, German or English (after restart) |
+| Automatic analysis | analyse new recordings right after reading |
+| Archive folder | shown for information, e.g. for your own backups |
+
+## 11. Keyboard shortcuts
+
+On macOS use Cmd instead of Ctrl.
+
+| Key | Action |
+|---|---|
+| F1 | help |
+| Ctrl+L | large ECG view on/off |
+| Alt+← / Alt+→ | previous / next recording |
+| Ctrl+P | report (PDF) |
+| Ctrl+E | export |
+| Shift/Ctrl + click | select several recordings |
+
+## 12. Command line
 
 ```bash
 uv run checkmate-pulsbit-ecg --help
@@ -143,16 +238,24 @@ uv run checkmate-pulsbit-ecg analyze --all                     # all installed e
 uv run checkmate-pulsbit-ecg analyze --all --engine neurokit2 --force
 ```
 
-## 11. Troubleshooting
+The built program checks itself with `--selftest` (imports, translations, help, analysis engines).
+
+## 13. Questions and troubleshooting
 
 | Problem | Solution |
 |---|---|
 | USB: program keeps waiting | USB mode on the device switched on? Cable connected directly (no hub)? After a finished session, switch USB mode on again. |
-| USB on Windows: device not found | Check Device Manager → “Human Interface Devices”; another program (vendor software) may hold the device – close it. |
-| Bluetooth: “turned off” on macOS | System Settings → Privacy & Security → Bluetooth: allow Terminal/the app. |
-| Bluetooth: device not found | Bluetooth mode on the device active? Vendor app on the phone disconnected? |
+| USB on Windows: device not found | Device Manager → “Human Interface Devices”; another program (vendor software) may hold the device – close it. |
+| Bluetooth: “turned off” on macOS | System Settings → Privacy & Security → Bluetooth: allow the app (or Terminal). |
+| Bluetooth: device not found | Bluetooth on the device active? Vendor app on the phone disconnected? |
+| Windows: SmartScreen warning | The program is not signed: “More info” → “Run anyway”. |
+| macOS: “cannot be opened” | Right-click the app → **Open** (only once). |
+| First analysis takes a while | NeuroKit2 loads its libraries on first use; later runs are fast. |
+| No rhythm hints | The signal quality was insufficient (shown in the analysis line). Record again with steady contact. |
 | Unusual length / “5-minute recording without cable” | Shown as a note only; the recording is still imported. |
+| Where are my data? | See **Settings → Archive folder**. Copy this folder for your own backup. |
 
-## 12. Development
+## 14. Development
 
 See [AGENTS.md](../AGENTS.md), [TRANSLATING.md](../TRANSLATING.md) and [protocol/](../protocol/README.md).
+Screenshots in this guide are made from synthetic data with `uv run python tools/make_screenshots.py`.

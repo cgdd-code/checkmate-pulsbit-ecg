@@ -5,8 +5,11 @@
 > **Experimentelle Software – kein Medizinprodukt – keine ärztliche Diagnose.**
 > Gerätebefunde und etwaige Auswertungen des Programms sind nur Hinweise. Bei Beschwerden wenden Sie sich an eine Ärztin oder einen Arzt.
 
-Desktop-Programm (macOS, Windows), das Einkanal-EKGs eines **Checkme Plus** über **USB** oder **Bluetooth LE** ausliest,
-in einem lokalen Archiv verwaltet und anzeigt, exportiert und als Bericht druckt.
+Desktop-Programm für **macOS und Windows**, das Einkanal-EKGs eines **Checkme Plus** über **USB oder Bluetooth LE**
+ausliest, in einem lokalen Archiv verwaltet, auf EKG-Papier anzeigt, automatisch auswertet (als Hinweis), in offenen
+Formaten exportiert und als Arztbericht druckt.
+
+![Hauptfenster mit Kalender, Aufnahmeliste, automatischer Analyse und EKG auf Millimeterpapier](docs/images/de/main.png)
 
 **Unterstütztes Gerät:** nur das **Checkme Plus** (USB-Gerätetyp 53, in der Windows-App des Herstellers „Pulsebit EX“;
 Bluetooth-Name `Pulsebit NNNN`; getestet mit Firmware V2.2). Andere Checkme- oder Pulsebit-Modelle werden nicht unterstützt.
@@ -15,51 +18,93 @@ Bluetooth-Name `Pulsebit NNNN`; getestet mit Firmware V2.2). Andere Checkme- ode
 > Dieses Projekt ist unabhängig und steht in keinerlei Verbindung zu den Markeninhabern oder Herstellern; es wird von
 > ihnen weder unterstützt noch geprüft.
 
+## Warum dieses Programm?
+
+Der Hersteller liefert durchaus Software zum Gerät – aber verteilt auf zwei Programme, die jeweils etwas nicht können
+(Stand der untersuchten Versionen: ViHealth 2.75 fürs Handy, Checkme Browser Pro 2.5.0 für den PC):
+
+| | Handy-App (ViHealth) | PC-Programm des Herstellers (Checkme Browser Pro) | **Checkmate Pulsbit ECG** |
+|---|---|---|---|
+| Verbindung | Bluetooth | **nur USB** | **USB und Bluetooth** |
+| Automatische (KI-)Analyse | ja | **nein** | ja, zwei offene, regelbasierte Engines – als Hinweis |
+| Rechner | – | Windows | **macOS und Windows** |
+
+Wer seine Aufnahmen am Computer aufbewahren und ansehen wollte, musste also das USB-Kabel nehmen und auf eine
+automatische Auswertung verzichten; das untersuchte PC-Programm läuft zudem nur unter Windows. Dieses Projekt schließt
+die Lücke: ein Desktop-Programm, das das Gerät so ausliest, wie es gerade passt, alles in einem lokalen Archiv behält
+und eine offene, dokumentierte Analyse, offene Exportformate und Berichte im Originalmaßstab ergänzt. Das
+Geräteprotokoll wurde eigenständig ermittelt und ist in [protocol/](protocol/README.de.md) für alle dokumentiert, die
+eigene Software schreiben möchten.
+
 ## Funktionen
 
-- Auslesen über USB oder Bluetooth; nur neue Aufnahmen werden geholt, Dubletten und Konflikte werden erkannt.
-- Ein- und Zwei-Benutzer-Betrieb (A/B). Benutzer frei benennen, Aufnahmen nachträglich zuordnen (einzeln oder gesammelt),
-  falsch zugeordnete Aufnahmen umhängen; jede Änderung wird mit Zeitstempel protokolliert.
-- Liste, Kalender (einzelne Tage wählen), Zeitraum- und Personenfilter.
-- EKG auf Millimeterpapier (25 mm/s, 10 mm/mV, Eichzacke); umschaltbare nullphasige Filter
-  (Hochpass, Median-Grundlinie, Tiefpass, 50/60-Hz-Netzfilter, Glättung).
-- Aufnahmedauer 30 s, 60 s und 5 min.
-- Exporte: Original-Gerätedateien, CSV, JSON, EDF+, WFDB – für eine Aufnahme, eine Auswahl, einen Zeitraum oder alles.
-- PDF-Arztberichte: ausführlich, kompakt, Verlaufstabelle – A4 quer, im Originalmaßstab.
-- Lokales SQLite-Archiv mit unveränderlichen Originaldateien, automatische Backups bei jedem Start (Anzahl einstellbar).
+**Gerät auslesen**
+- USB (HID, ohne Treiber) oder Bluetooth LE (ohne Pairing); nur neue Aufnahmen werden geholt, Dubletten und Konflikte
+  werden erkannt.
+- Nur lesend: Der einzige Schreibbefehl ist das Stellen der Geräteuhr, und nur nach Ihrer Bestätigung.
+- Aufnahmedauer 30 s, 60 s und 5 min (5 min mit Kabelelektroden).
+
+**Archiv und Personen**
+- Lokales SQLite-Archiv; die Original-Gerätedateien werden unverändert gespeichert (SHA-256), automatische Backups bei
+  jedem Start.
+- Ein- und Zwei-Benutzer-Betrieb (A/B): Benutzer benennen, Aufnahmen nachträglich zuordnen (einzeln oder gesammelt),
+  falsch zugeordnete umhängen; jede Änderung wird mit Zeit und Begründung protokolliert.
+
+**Ansehen**
+- Liste mit Messwerten und Befund des Geräts; Filter nach Person, Zeitraum oder Kalendertagen (gewählte Tage mit Haken).
+- EKG auf Millimeterpapier (25 mm/s, 10 mm/mV, Eichzacke), an die Fensterbreite angepasst oder in Echtgröße.
+- **Große EKG-Ansicht**, die alles andere ausblendet, und ◀/▶ zum Blättern durch die Aufnahmen.
+- Umschaltbare nullphasige Filter: Profile Roh/Monitor/Diagnostisch oder eigene Kombination (Hochpass,
+  Median-Grundlinie, Tiefpass, 50/60-Hz-Netzfilter, Glättung). Die Originaldaten ändern sich nie.
+
+**Automatische Analyse – Hinweis, nie Diagnose**
+- Offene Plugin-Schnittstelle mit zwei Engines: **Checkmate Basic** (eigene; R-Zacken, Signalqualität,
+  Herzfrequenzvariabilität, Hinweise auf unregelmäßigen Rhythmus vereinbar mit Vorhofflimmern, langsamen/schnellen Puls,
+  Extrasystolen) und **[NeuroKit2](https://github.com/neuropsychology/NeuroKit)** (zusätzlich P/QRS/T-Abgrenzung: QRS,
+  QT, QTc, PR).
+- Zuerst wird die Signalqualität geprüft; aus schlechten Signalen gibt es keine Rhythmus-Hinweise.
+- Ergebnisse mit Engine-Name und -Version gespeichert; R-Zacken auf dem Papier, in Berichten und Exporten markiert.
+- Validiert gegen die öffentlichen PhysioNet-Datenbanken: [docs/validation.md](docs/validation.md).
+
+**Berichte und Export**
+- PDF-Arztberichte: ausführlich, kompakt, Verlaufstabelle – A4 quer, im Originalmaßstab, mit Analyse.
+- Exporte: Original-Gerätedateien, CSV, JSON, EDF+, WFDB – eine Aufnahme, eine Auswahl, die Liste oder alles.
+
+**Außerdem**
 - Oberfläche auf Deutsch und Englisch; weitere Sprachen ohne Code-Änderung ([TRANSLATING.md](TRANSLATING.md)).
-- Automatische Analyse als **Hinweis, nie als Diagnose**, über eine offene Plugin-Schnittstelle: eigene Engine
-  (R-Zacken, Signalqualität, Herzfrequenzvariabilität, Hinweise auf unregelmäßigen Rhythmus/Vorhofflimmern, langsamen/
-  schnellen Puls, Extrasystolen) und NeuroKit2 (zusätzlich P/QRS/T-Abgrenzung); Ergebnisse mit Engine-Name und -Version
-  gespeichert, R-Zacken auf dem Papier, in Berichten und Exporten markiert. Validierung gegen PhysioNet:
-  [docs/validation.md](docs/validation.md).
-- Kommandozeile für Skripte.
+- Eingebaute Hilfe (F1) – die [Anleitung](docs/ANLEITUNG.md) mit Bildern.
+- Kommandozeile für Skripte (`read`, `list`, `export`, `report`, `analyze`).
 
-## Schnellstart
+| Große EKG-Ansicht | PDF-Bericht | Analyse |
+|---|---|---|
+| ![Große EKG-Ansicht](docs/images/de/large.png) | ![PDF-Bericht](docs/images/de/report.png) | ![Analyse-Dialog](docs/images/de/analysis.png) |
 
-```bash
-# macOS / Linux
-./scripts/setup.sh
-uv run checkmate-pulsbit-ecg-gui
-```
+Die Bilder zeigen künstliche Daten und erfundene Personen.
 
-```powershell
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-uv run checkmate-pulsbit-ecg-gui
-```
+## Herunterladen und installieren
 
-Einzelheiten, Bluetooth-Freigaben und Fehlerbehebung: [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
+- **Windows:** Zu jedem Release gibt es `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` unter
+  [Releases](https://github.com/cgdd-code/checkmate-pulsbit-ecg/releases) – entpacken, `Checkmate Pulsbit ECG.exe`
+  starten. Nicht signiert, daher fragt SmartScreen einmal: „Weitere Informationen“ → „Trotzdem ausführen“.
+- **macOS:** die App bauen (`dist/Checkmate Pulsbit ECG.app` und eine DMG; ad-hoc signiert, nicht notarisiert, für die
+  Architektur des bauenden Macs):
 
-macOS-App (`dist/Checkmate Pulsbit ECG.app` und ein DMG; ad-hoc signiert, nicht notarisiert, für die Architektur
-des bauenden Macs):
+  ```bash
+  ./scripts/build_macos.sh
+  ```
 
-```bash
-./scripts/build_macos.sh
-```
+- **Aus dem Quellcode** (macOS, Windows, Linux für die Entwicklung):
 
-Windows: Zu jedem Versions-Tag baut GitHub Actions `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` und hängt es an das
-Release (entpacken, `Checkmate Pulsbit ECG.exe` starten; nicht signiert, daher fragt SmartScreen einmal: „Weitere Informationen“ → „Trotzdem ausführen“).
+  ```bash
+  ./scripts/setup.sh                 # Windows: powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+  uv run checkmate-pulsbit-ecg-gui
+  ```
+
+## Hilfe
+
+- Im Programm: Werkzeugleiste **Hilfe** oder **F1**.
+- [Anleitung](docs/ANLEITUNG.md): Installation, Gerät auslesen, Personen, Ansehen, Analyse, Berichte, Export,
+  Tastenkürzel, Fehlerbehebung.
 
 ## Stand
 
@@ -68,27 +113,29 @@ Release (entpacken, `Checkmate Pulsbit ECG.exe` starten; nicht signiert, daher f
 | USB- und Bluetooth-Protokoll, Dateiformate | fertig, am Gerät getestet (macOS) |
 | Archiv, Personen, Zuordnungshistorie, Backups | fertig |
 | Filter, Exporte, PDF-Berichte | fertig |
-| Oberfläche (PySide6/Qt) | erste Fassung |
-| Windows | läuft in der CI; **mit dem Gerät noch nicht getestet** |
+| Automatische Analyse (eigene Engine, NeuroKit2) | fertig, an PhysioNet validiert |
+| Oberfläche (PySide6/Qt), eingebaute Hilfe | fertig |
+| Windows-Programm | wird zu jedem Release gebaut; **mit dem Gerät noch nicht getestet** |
 | Aufnahmen mit 60 s / 5 min | unterstützt, noch nicht mit echter Aufnahme geprüft |
-| Analyse-Schnittstelle | geplant |
 
 ## Aufbau des Repositorys
 
 | Pfad | Inhalt |
 |---|---|
-| `src/checkmate_pulsbit_ecg/` | Programm (protocol, device, archive, dsp, export, gui) |
+| `src/checkmate_pulsbit_ecg/` | Programm (protocol, device, archive, dsp, analysis, export, gui) |
 | `tests/` | Tests (nur künstliche Daten) |
 | `protocol/` | **eigenständige** Dokumentation von Gerät, Protokollen und Dateiformaten – für alle, die eigene Software schreiben |
-| `docs/` | Anleitung (DE/EN), Anforderungen |
-| `scripts/` | Einrichtungsskripte für macOS/Linux und Windows |
-| `tools/` | Entwicklerwerkzeuge (Übersetzungen) |
+| `docs/` | Anleitung (DE/EN) mit Bildern, Validierung, Anforderungen |
+| `packaging/`, `scripts/` | App-Bau (PyInstaller), Einrichtungs- und Bauskripte |
+| `tools/` | Entwicklerwerkzeuge (Übersetzungen, Engine-Validierung, Screenshots) |
 
 ## Datenschutz
 
-Aufnahmen sind Gesundheitsdaten. Das Programm speichert sie nur lokal. Echte Gerätedaten nie in ein Repository einchecken;
-die Tests verwenden künstliche Daten.
+Aufnahmen sind Gesundheitsdaten. Das Programm speichert sie nur lokal und sendet nichts irgendwohin. Echte Gerätedaten
+nie in ein Repository einchecken; Tests und Screenshots verwenden künstliche Daten.
 
 ## Lizenz
 
-GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Dokumentation in `protocol/` gehört zum Repository und steht unter derselben Lizenz.
+GPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Dokumentation in `protocol/` gehört zum Repository und steht unter
+derselben Lizenz. Fremdkomponenten (NeuroKit2, Qt for Python, NumPy, SciPy, …) und ihre Lizenzen:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

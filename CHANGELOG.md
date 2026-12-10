@@ -4,6 +4,21 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.7.0] – 2026-12-10
+
+### Added
+- **Built-in help** (toolbar “Help”, F1): the user guide with pictures in its own window, in the interface language;
+  table of contents jumps to the chapters, back/forward/contents buttons. The guide files are shipped with the built
+  programs; `--selftest` checks them.
+- Screenshots in README and user guide (English and German), made from synthetic data with
+  `tools/make_screenshots.py`; `tests/synth.py` gained `device_file()`.
+
+### Changed
+- READMEs explain why the program exists (vendor software: Bluetooth and automatic analysis only in the phone app,
+  PC program only USB and without analysis) and describe the features in detail.
+- User guide rewritten: overview of the window, download first, filter profiles, meaning of every analysis hint and
+  its limits, export formats, settings, keyboard shortcuts, more troubleshooting.
+
 ## [0.6.1] – 2026-12-10
 
 ### Added

@@ -18,6 +18,7 @@ from ..device import formats
 from ..dsp.filters import apply
 from ..export import export_recordings
 from . import texts
+from .help import show_help
 from .dialogs import (
     AnalysisDialog, AnalysisRunDialog, ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog,
     auto_analyze, show_about,
@@ -67,6 +68,9 @@ class MainWindow(QMainWindow):
         act(self.tr("Persons …"), self.edit_persons)
         tb.addSeparator()
         act(self.tr("Settings …"), self.edit_settings)
+        self.act_help = act(self.tr("Help"), lambda: show_help(self), "F1")
+        self.act_help.setShortcuts([QKeySequence("F1"), QKeySequence(QKeySequence.HelpContents)])
+        self.act_help.setToolTip(self.tr("User guide (F1)"))
         act(self.tr("About"), lambda: show_about(self))
 
     def _build_ui(self) -> None:

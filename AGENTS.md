@@ -60,6 +60,9 @@ Optional test against real device files kept outside the repo:
   parameters. Results are stored in the `analysis` table with engine name/version; change the version when results
   can change. Hint codes get texts in `gui/texts.py`. Third-party engines set `third_party`, `license`,
   `copyright`, `url`, `citation` (shown in the About dialog) and go into `THIRD_PARTY_NOTICES.md`. Re-check `tools/validate_engines.py` after detector changes.
+- **User guide** (`docs/GUIDE.md`, `docs/ANLEITUNG.md`) is also the in-app help (F1, `gui/help.py`) and is
+  packaged; keep image paths relative (`images/<lang>/…`). Regenerate screenshots with `tools/make_screenshots.py`
+  (synthetic data only) after visible UI changes.
 - **Releases:** a version tag `vX.Y.Z` builds the Windows ZIP on GitHub Actions (`release.yml`) and attaches it to
   the release; the macOS app is built locally with `scripts/build_macos.sh`. Both run `--selftest`.
 - Original data are immutable; filters only create new arrays. Archive schema changes need a migration

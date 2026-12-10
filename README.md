@@ -5,8 +5,11 @@
 > **Experimental software – not a medical device – not a medical diagnosis.**
 > Device findings and any analyses shown by this program are hints only. If you have symptoms, see a doctor.
 
-Desktop program (macOS, Windows) that reads single-lead ECG recordings from a **Checkme Plus** device over **USB** or
-**Bluetooth LE**, keeps them in a local archive and shows, exports and prints them.
+Desktop program for **macOS and Windows** that reads single-lead ECG recordings from a **Checkme Plus** device over
+**USB or Bluetooth LE**, keeps them in a local archive, shows them on ECG paper, analyses them automatically (as hints),
+exports them in open formats and prints reports for the doctor.
+
+![Main window with calendar, recording list, automatic analysis and ECG on millimetre paper](docs/images/en/main.png)
 
 **Supported device:** only the **Checkme Plus** (USB device type 53, shown as “Pulsebit EX” by the vendor’s Windows app;
 Bluetooth name `Pulsebit NNNN`; tested with firmware V2.2). Other Checkme or Pulsebit models are not supported.
@@ -15,50 +18,91 @@ Bluetooth name `Pulsebit NNNN`; tested with firmware V2.2). Other Checkme or Pul
 > independent and has no affiliation whatsoever with the trademark owners or manufacturers; it is not endorsed or
 > reviewed by them.
 
+## Why this program?
+
+The manufacturer does supply software for the device – but split across two programs, each with gaps
+(as of the versions examined: ViHealth 2.75 for phones, Checkme Browser Pro 2.5.0 for PCs):
+
+| | Phone app (ViHealth) | Vendor PC program (Checkme Browser Pro) | **Checkmate Pulsbit ECG** |
+|---|---|---|---|
+| Connection | Bluetooth | **USB only** | **USB and Bluetooth** |
+| Automatic (AI) analysis | yes | **no** | yes, two open, rule-based engines – as hints |
+| Computer | – | Windows | **macOS and Windows** |
+
+So whoever wanted to keep and look at their recordings on a computer had to use the USB cable and do without automatic
+analysis, and the PC program examined runs only on Windows. This project closes that gap: one desktop
+program that reads the device the way you like, keeps everything in a local archive, adds an open and documented
+analysis, open export formats and reports at true scale. The device protocol was worked out independently and is
+documented in [protocol/](protocol/README.md) for anyone who wants to write their own software.
+
 ## Features
 
-- Read the device over USB or Bluetooth; only new recordings are fetched, duplicates and conflicts are detected.
-- Single-user and two-user mode (A/B). Name the users freely, assign recordings later (one by one or in bulk),
-  re-assign wrongly attributed recordings; every change is logged with a timestamp.
-- List, calendar (pick single days), period and person filters.
-- ECG on millimetre paper (25 mm/s, 10 mm/mV, calibration pulse); switchable zero-phase filters
-  (high-pass, median baseline, low-pass, 50/60 Hz notch, smoothing).
-- Recording lengths 30 s, 60 s and 5 min.
-- Exports: original device files, CSV, JSON, EDF+, WFDB – for one recording, a selection, a period or everything.
-- PDF reports for the doctor: detailed, compact, trend table – A4 landscape, true scale.
-- Local SQLite archive with immutable original files, automatic backups on every start (number configurable).
-- English and German user interface; more languages can be added without code changes ([TRANSLATING.md](TRANSLATING.md)).
-- Automatic analysis as **hints, never as diagnosis**, through an open plugin interface: own engine
-  (R peaks, signal quality, heart rate variability, hints for irregular rhythm/atrial fibrillation, slow/fast heart
-  rate, premature beats) and NeuroKit2 (additionally P/QRS/T delineation); results stored with engine name and version,
-  R peaks marked on the paper, in reports and exports. Validation against PhysioNet: [docs/validation.md](docs/validation.md).
-- Command line interface for scripting.
+**Reading the device**
+- USB (HID, no driver) or Bluetooth LE (no pairing); only new recordings are fetched, duplicates and conflicts are
+  detected.
+- Read-only: the only write command is setting the device clock, and only after you confirm.
+- Recording lengths 30 s, 60 s and 5 min (5 min with cable electrodes).
 
-## Quick start
+**Archive and persons**
+- Local SQLite archive; the original device files are stored unchanged (SHA-256), automatic backups on every start.
+- Single-user and two-user mode (A/B): name the users, assign recordings later (one by one or in bulk), re-assign
+  wrongly attributed ones; every change is logged with time and reason.
 
-```bash
-# macOS / Linux
-./scripts/setup.sh
-uv run checkmate-pulsbit-ecg-gui
-```
+**Viewing**
+- List with device values and device finding; filter by person, period or calendar days (selected days with a check
+  mark).
+- ECG on millimetre paper (25 mm/s, 10 mm/mV, calibration pulse), fit to window or zoom to real size.
+- **Large ECG view** that hides everything else, and ◀/▶ to step through recordings.
+- Switchable zero-phase filters: profiles Raw/Monitor/Diagnostic or custom (high-pass, median baseline, low-pass,
+  50/60 Hz notch, smoothing). The original data never change.
 
-```powershell
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-uv run checkmate-pulsbit-ecg-gui
-```
+**Automatic analysis – hints, never a diagnosis**
+- Open plugin interface with two engines: **Checkmate Basic** (own, R peaks, signal quality, heart rate variability,
+  hints for irregular rhythm compatible with atrial fibrillation, slow/fast heart rate, premature beats) and
+  **[NeuroKit2](https://github.com/neuropsychology/NeuroKit)** (additionally P/QRS/T delineation: QRS, QT, QTc, PR).
+- A signal-quality check comes first; no rhythm hints from poor signals.
+- Results stored with engine name and version; R peaks marked on the paper, in reports and exports.
+- Validated against the public PhysioNet databases: [docs/validation.md](docs/validation.md).
 
-Details, Bluetooth permissions and troubleshooting: [docs/GUIDE.md](docs/GUIDE.md).
+**Reports and export**
+- PDF reports for the doctor: detailed, compact, trend table – A4 landscape, true scale, analysis included.
+- Exports: original device files, CSV, JSON, EDF+, WFDB – one recording, a selection, the list or everything.
 
-macOS app bundle (`dist/Checkmate Pulsbit ECG.app` and a DMG; ad-hoc signed, not notarised, built for the
-architecture of the build Mac):
+**And also**
+- English and German user interface; more languages without code changes ([TRANSLATING.md](TRANSLATING.md)).
+- Built-in help (F1) – the [user guide](docs/GUIDE.md) with pictures.
+- Command line for scripting (`read`, `list`, `export`, `report`, `analyze`).
 
-```bash
-./scripts/build_macos.sh
-```
+| Large ECG view | PDF report | Analysis |
+|---|---|---|
+| ![Large ECG view](docs/images/en/large.png) | ![PDF report](docs/images/en/report.png) | ![Analysis dialog](docs/images/en/analysis.png) |
 
-Windows: every version tag builds `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` on GitHub Actions and attaches it to
-the release (unzip, run `Checkmate Pulsbit ECG.exe`; not signed, so SmartScreen asks once: “More info” → “Run anyway”).
+The screenshots show synthetic data and invented persons.
+
+## Download and installation
+
+- **Windows:** every release has `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` under
+  [Releases](https://github.com/cgdd-code/checkmate-pulsbit-ecg/releases) – unzip, start
+  `Checkmate Pulsbit ECG.exe`. Not signed, so SmartScreen asks once: “More info” → “Run anyway”.
+- **macOS:** build the app (`dist/Checkmate Pulsbit ECG.app` and a DMG; ad-hoc signed, not notarised, for the
+  architecture of the build Mac):
+
+  ```bash
+  ./scripts/build_macos.sh
+  ```
+
+- **From source** (macOS, Windows, Linux for development):
+
+  ```bash
+  ./scripts/setup.sh                 # Windows: powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+  uv run checkmate-pulsbit-ecg-gui
+  ```
+
+## Help
+
+- In the program: toolbar **Help** or **F1**.
+- [User guide](docs/GUIDE.md): installation, reading the device, persons, viewing, analysis, reports, export,
+  shortcuts, troubleshooting.
 
 ## Status
 
@@ -67,28 +111,29 @@ the release (unzip, run `Checkmate Pulsbit ECG.exe`; not signed, so SmartScreen 
 | USB and Bluetooth protocol, file formats | done, tested on the device (macOS) |
 | Archive, persons, assignment history, backups | done |
 | Filters, exports, PDF reports | done |
-| User interface (PySide6/Qt) | first version |
-| Windows | tests run in CI; **not yet tested with the device** |
+| Automatic analysis (own engine, NeuroKit2) | done, validated on PhysioNet |
+| User interface (PySide6/Qt), built-in help | done |
+| Windows program | built on every release; **not yet tested with the device** |
 | 60 s / 5 min recordings | supported, not yet verified with a real recording |
-| Analysis interface | planned |
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `src/checkmate_pulsbit_ecg/` | application (protocol, device, archive, dsp, export, gui) |
+| `src/checkmate_pulsbit_ecg/` | application (protocol, device, archive, dsp, analysis, export, gui) |
 | `tests/` | tests (synthetic data only) |
 | `protocol/` | **stand-alone** documentation of the device, protocols and file formats – for anyone writing their own software |
-| `docs/` | user guide (EN/DE), requirements |
-| `scripts/` | setup scripts for macOS/Linux and Windows |
-| `tools/` | developer tools (translations) |
+| `docs/` | user guide (EN/DE) with screenshots, validation, requirements |
+| `packaging/`, `scripts/` | app build (PyInstaller), setup and build scripts |
+| `tools/` | developer tools (translations, engine validation, screenshots) |
 
 ## Data protection
 
-Recordings are health data. The program stores them only locally. Never commit real device data to a repository;
-tests use synthetic data.
+Recordings are health data. The program stores them only locally and sends nothing anywhere. Never commit real device
+data to a repository; tests and screenshots use synthetic data.
 
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). The documentation in `protocol/` is part of this repository and shares its
-license.
+license. Third-party components (NeuroKit2, Qt for Python, NumPy, SciPy, …) and their licenses:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -45,6 +45,16 @@ def checks() -> list[tuple[str, bool, str]]:
         out.append(("translations", False, f"{type(e).__name__}: {e}"))
 
     try:
+        from .gui.help import guide_path, help_dir
+
+        d = help_dir()
+        guides = [guide_path(lang) for lang in ("en", "de")]
+        ok = d is not None and all(g is not None for g in guides) and any((d / "images").glob("*/*.png"))
+        out.append(("help", ok, ", ".join(g.name for g in guides if g) if ok else f"Anleitung fehlt ({d})"))
+    except Exception as e:  # noqa: BLE001
+        out.append(("help", False, f"{type(e).__name__}: {e}"))
+
+    try:
         from .analysis import registry
     except ImportError:
         registry = None  # Analyse-Paket (noch) nicht vorhanden

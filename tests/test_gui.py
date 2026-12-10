@@ -153,3 +153,32 @@ def test_about_names_third_party_engine(app):
     html = about_html()
     assert "NeuroKit2" in html and "MIT" in html and "https://github.com/neuropsychology/NeuroKit" in html
     assert "Makowski" in html and "THIRD_PARTY_NOTICES.md" in html
+
+
+def test_help_dialog_shows_guide_with_images(app):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QTextDocument
+
+    from checkmate_pulsbit_ecg.gui.help import HelpDialog, guide_path, help_dir
+
+    assert help_dir() is not None
+    assert guide_path("de").name == "ANLEITUNG.md"
+    assert guide_path("en").name == "GUIDE.md"
+    assert guide_path("fr").name == "GUIDE.md"
+    for lang, title in (("en", "User guide"), ("de", "Anleitung")):
+        dlg = HelpDialog(None, language=lang)
+        doc = dlg.browser.document()
+        assert doc.toPlainText().startswith(title)
+        img = doc.resource(QTextDocument.ImageResource, QUrl(f"images/{lang}/main.png"))
+        assert img is not None and not img.isNull()
+        dlg.close()
+
+
+def test_docs_image_links_exist():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for md in (root / "README.md", root / "README.de.md", root / "docs" / "GUIDE.md", root / "docs" / "ANLEITUNG.md"):
+        for target in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md.read_text(encoding="utf-8")):
+            assert (md.parent / target).exists(), f"{md.name}: {target}"

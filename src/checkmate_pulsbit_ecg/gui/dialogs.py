@@ -524,6 +524,7 @@ def about_html() -> str:
         "About", "Further open-source components: Qt for Python / PySide6 (LGPL-3.0), NumPy and SciPy (BSD), "
                  "bleak (MIT), hidapi (BSD-style); with NeuroKit2 also pandas, scikit-learn, PyWavelets and matplotlib.")
     t_notices = QCoreApplication.translate("About", "License texts of all components: %1")
+    t_help = QCoreApplication.translate("About", "User guide: toolbar “Help” or F1.")
     items = []
     for e in registry.engines():
         ok, _ = e.available()
@@ -542,6 +543,7 @@ def about_html() -> str:
         f"<p><b>{texts.disclaimer()}</b></p>"
         f"<p>{what}</p>"
         f"<p>{device}</p>"
+        f"<p>{t_help}</p>"
         f"<p><b>{t_engines}</b></p><ul>{''.join(items)}</ul>"
         f"<p><small>{t_other}<br>{notices}</small></p>"
         f"<p><small>{texts.trademark()}</small></p>"

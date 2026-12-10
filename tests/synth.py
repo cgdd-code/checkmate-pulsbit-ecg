@@ -63,3 +63,17 @@ def ecg_mv(rr_s, fs: float = 250.0, noise_mv: float = 0.02, amp: float = 1.0, in
     x *= amp * (-1 if invert else 1)
     x += 0.1 * np.sin(2 * np.pi * 0.25 * t) + rng.normal(0, noise_mv, n)
     return x, np.round(r_times * fs).astype(int)
+
+
+def device_file(mv, hr: int, result: int = 0, mode: int = 1, qrs: int = 90, qt: int = 380, qtc: int = 400,
+                st_cmv: int = 5, pvcs: int = 0) -> bytes:
+    """Gerätedatei (44-Byte-Header, HR-Serie, int16) aus einem Signal in mV; Nenndauer = volle Sekunden + 1 Sample."""
+    from checkmate_pulsbit_ecg.device.formats import MV_PER_LSB
+
+    mv = np.asarray(mv, dtype=float)
+    seconds = (len(mv) - 1) // 250
+    raw = np.clip(np.round(mv / MV_PER_LSB), -32768, 32767).astype("<i2")
+    hrs = struct.pack(f"<{seconds}H", *([hr] * seconds))
+    head = struct.pack("<HIHhHHHIBBH", len(hrs), raw.nbytes, hr, st_cmv, qrs, pvcs, qtc, result, mode, 0, qt)
+    head += bytes(44 - len(head))
+    return head + hrs + raw.tobytes()

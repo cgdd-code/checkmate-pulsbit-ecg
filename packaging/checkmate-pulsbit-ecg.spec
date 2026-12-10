@@ -31,6 +31,9 @@ a = Analysis(  # noqa: F821
     # Lizenzhinweise der Fremdkomponenten (Über-Dialog verlinkt THIRD_PARTY_NOTICES.md)
     datas=[(str(PKG / "i18n" / "*.qm"), "checkmate_pulsbit_ecg/i18n"),
            (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."), (str(ROOT / "LICENSE"), "."),
+           *[(str(ROOT / "docs" / f), "docs") for f in ("GUIDE.md", "ANLEITUNG.md", "validation.md")],
+           *[(str(d / "*.png"), f"docs/images/{d.name}") for d in sorted((ROOT / "docs" / "images").iterdir())
+             if d.is_dir()],
            *copy_metadata("neurokit2")],
     hiddenimports=hidden,
     excludes=["tkinter", "pytest", "pyedflib", "wfdb", "IPython"],

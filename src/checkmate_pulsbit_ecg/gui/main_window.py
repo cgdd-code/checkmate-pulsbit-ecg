@@ -63,6 +63,8 @@ class MainWindow(QMainWindow):
         self.act_report = act(self.tr("Report (PDF) …"), self.report, "Ctrl+P")
         self.act_export = act(self.tr("Export …"), self.export, "Ctrl+E")
         self.act_analyze = act(self.tr("Analyse …"), self.analyze)
+        self.act_trend = act(self.tr("Trend …"), self.show_trend, "Ctrl+T")
+        self.act_trend.setToolTip(self.tr("Measurements of the recordings in the list over time (Ctrl+T)"))
         tb.addSeparator()
         self.act_large = act(self.tr("Large ECG view"), self._set_large_ecg, "Ctrl+L")
         self.act_large.setCheckable(True)
@@ -726,9 +728,43 @@ class MainWindow(QMainWindow):
         if len(uuids) == 1:
             menu.addAction(self.tr("Assignment history …"), lambda: self.show_history(uuids[0]))
             menu.addAction(self.tr("Note …"), self.edit_note)
+        if len(uuids) >= 2:
+            menu.addAction(self.tr("Compare …"), self.compare)
         menu.addSeparator()
         menu.addAction(self.tr("Analyse …"), self.analyze)
         menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def show_trend(self):
+        from .trend import TrendDialog
+
+        dlg = getattr(self, "_trend_dialog", None)
+        if dlg is None:
+            dlg = self._trend_dialog = TrendDialog(self)
+            dlg.record_clicked.connect(self.select_uuid)
+        else:
+            dlg.update_from_list()
+        dlg.show()
+        dlg.raise_()
+        return dlg
+
+    def select_uuid(self, uuid: str) -> None:
+        for i, r in enumerate(self.model.rows):
+            if r["record_uuid"] == uuid:
+                self.table.selectRow(i)
+                self.table.scrollTo(self.model.index(i, 0))
+                return
+
+    def compare(self):
+        from .compare import CompareDialog
+
+        uuids = self.selected_uuids()
+        if len(uuids) < 2:
+            QMessageBox.information(self, self.tr("Compare"), self.tr("Select two recordings in the list."))
+            return None
+        labels = {r["record_uuid"]: self.person_labels().get(r["person_id"], "") for r in self.model.rows}
+        dlg = CompareDialog(self, uuids, self.filters.spec(), self.scale(), labels)
+        dlg.show()
+        return dlg
 
     def edit_note(self) -> None:
         row = self._current_row()

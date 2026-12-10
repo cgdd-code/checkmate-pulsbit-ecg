@@ -329,6 +329,21 @@ def _compact(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None
 def _trend(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None:
     y = M_T if first else doc.new_page()
     y = _overview_header(doc, y, recs, spec, QCoreApplication.translate("Report", "ECG measurements over time"))
+    if len(recs) >= 2:  # Verlaufsdiagramme vor der Tabelle
+        from .trend import paint_trends, summary_text, trend_data
+
+        d = trend_data(doc.archive, [r.row for r in recs])
+        y += doc.text(M_L, y, CONTENT_W, summary_text(d), 8.5) + 1
+        doc.p.save()
+        doc.p.scale(doc.k, doc.k)
+        paint_trends(doc.p, QRectF(M_L, y, CONTENT_W, 98), d, False, columns=3)
+        doc.p.restore()
+        y += 100
+        y += doc.text(M_L, y, CONTENT_W, QCoreApplication.translate(
+            "Report", "Red: analysis hint or device finding not regular · ring: note/symptom. Hint, not a diagnosis."),
+            7.5, color=QColor(90, 90, 90)) + 2
+        if y + 20 > doc.bottom:
+            y = doc.new_page()
     cols = [(QCoreApplication.translate("Report", "Date / time"), 34), (QCoreApplication.translate("Report", "Person"), 34), (QCoreApplication.translate("Report", "Duration"), 14), (QCoreApplication.translate("Report", "Lead"), 20),
             (QCoreApplication.translate("Report", "HR"), 12), ("QRS", 12), ("QT", 12), ("QTc", 12), ("ST mV", 14), ("PVCs", 11),
             (QCoreApplication.translate("Report", "Device finding"), (CONTENT_W - 175) / 2),
@@ -401,6 +416,7 @@ def create_report(
     titles = {"detailed": QCoreApplication.translate("Report", "ECG report"), "compact": QCoreApplication.translate("Report", "ECG overview"), "trend": QCoreApplication.translate("Report", "ECG measurements over time")}
     doc = _Doc(path, f"{titles[variant]} – {APP_NAME}")
     doc.scale = scale or paper.DEFAULT_SCALE
+    doc.archive = archive
     try:
         if variant == "detailed":
             _detailed(doc, recs, spec, True, with_plots)

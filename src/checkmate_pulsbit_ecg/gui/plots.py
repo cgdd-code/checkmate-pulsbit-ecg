@@ -82,7 +82,7 @@ class Axes:
             p.setPen(_pen(GRID, 0.1, screen))
             p.drawLine(QPointF(x, inner.top()), QPointF(x, inner.bottom()))
             p.setPen(AXIS)
-            label = xfmt(v) if xfmt else f"{v:g}"
+            label = xfmt(v) if xfmt else f"{round(v, 6):g}"
             p.drawText(QRectF(x - 12, inner.bottom() + 0.5, 24, 3.5), Qt.AlignHCenter | Qt.AlignTop, label)
             v += xs
         ys = _nice_step(self.y1 - self.y0, 4)
@@ -92,7 +92,8 @@ class Axes:
             p.setPen(_pen(GRID, 0.1, screen))
             p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y))
             p.setPen(AXIS)
-            p.drawText(QRectF(inner.left() - 11, y - 1.8, 10, 3.6), Qt.AlignRight | Qt.AlignVCenter, f"{v:g}")
+            p.drawText(QRectF(inner.left() - 11, y - 1.8, 10, 3.6), Qt.AlignRight | Qt.AlignVCenter,
+                       f"{round(v, 6):g}")
             v += ys
         p.setPen(_pen(AXIS, 0.15, screen))
         p.setBrush(Qt.NoBrush)
@@ -334,7 +335,8 @@ def paint_trend(p: QPainter, rect: QRectF, times: list[dt.datetime], values: lis
     t0 = min(t for _, t, _ in pts)
     xs = [(t - t0).total_seconds() / 86400 for _, t, _ in pts]
     vs = [v for _, _, v in pts]
-    pad = max(1e-6, (max(vs) - min(vs)) * 0.15) or 1.0
+    span = max(vs) - min(vs)
+    pad = span * 0.15 if span > 1e-9 else max(abs(vs[0]) * 0.5, 0.1)  # gleiche Werte: Band um den Wert
     x1 = max(max(xs), 1.0)
     ax = Axes(p, rect, 0.0, x1 * 1.02, min(vs) - pad, max(vs) + pad, screen, f"{title} ({unit})",
               xfmt=lambda d: (t0 + dt.timedelta(days=d)).strftime("%m-%d"))

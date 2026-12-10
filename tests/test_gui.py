@@ -304,3 +304,34 @@ def test_only_filter_and_hr_range(window):
     window.hr_max.setValue(250)
     window.use_hr.setChecked(True)
     assert all(r["hr"] >= hrs[-1] for r in window.model.rows) and window.model.rowCount() >= 1
+
+
+def test_trend_and_compare(window, tmp_path):
+    from PySide6.QtCore import QPointF
+
+    from checkmate_pulsbit_ecg.analysis import AnalysisInput
+    from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+
+    for r in window.model.rows[:2]:
+        uid = r["record_uuid"]
+        window.archive.save_analysis(uid, BasicEngine().analyze(AnalysisInput.from_ecg(window.archive.ecg(uid))))
+    dlg = window.show_trend()
+    assert len(dlg.data.uuids) == window.model.rowCount()
+    assert "recordings" in dlg.summary.text()
+    dlg.resize(1000, 700)
+    dlg.canvas.grab()
+    assert dlg._hits
+    idx, pt = dlg._hits[0]
+    got = []
+    dlg.record_clicked.connect(got.append)
+    dlg._clicked(QPointF(pt.x() + 0.5, pt.y()))
+    assert got == [dlg.data.uuids[idx]]
+    assert window.selected_uuids() == [dlg.data.uuids[idx]]
+    assert window.show_trend() is dlg  # nur ein Fenster
+
+    window.table.selectAll()
+    cmp = window.compare()
+    assert len(cmp.views) == 2 and len(cmp.medians) == 2
+    cmp.resize(1100, 800)
+    cmp.grab()
+    cmp.close()

@@ -117,3 +117,10 @@ def test_plots_page(archive, tmp_path):
     assert n1 == n0 + 1
     text = doc.getAllText(n1 - 1).text()
     assert "Median beat and rhythm" in text and "Poincaré" in text
+
+
+def test_trend_charts_in_report(archive, tmp_path):
+    all_ = [r["record_uuid"] for r in archive.recordings()]
+    n, doc = _pages(create_report(archive, all_, tmp_path / "t.pdf", "trend"))
+    text = doc.getAllText(0).text()
+    assert "Heart rate (device)" in text and "QTc (device)" in text

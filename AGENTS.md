@@ -58,7 +58,8 @@ Optional test against real device files kept outside the repo:
 - **Analysis engines** produce hints, never diagnoses. A new engine implements the `Engine` protocol
   (`analysis/base.py`) and is listed in `analysis/registry.py`; it gets raw mV, filters internally and reports its
   parameters. Results are stored in the `analysis` table with engine name/version; change the version when results
-  can change. Hint codes get texts in `gui/texts.py`. Re-check `tools/validate_engines.py` after detector changes.
+  can change. Hint codes get texts in `gui/texts.py`. Third-party engines set `third_party`, `license`,
+  `copyright`, `url`, `citation` (shown in the About dialog) and go into `THIRD_PARTY_NOTICES.md`. Re-check `tools/validate_engines.py` after detector changes.
 - **Releases:** a version tag `vX.Y.Z` builds the Windows ZIP on GitHub Actions (`release.yml`) and attaches it to
   the release; the macOS app is built locally with `scripts/build_macos.sh`. Both run `--selftest`.
 - Original data are immutable; filters only create new arrays. Archive schema changes need a migration

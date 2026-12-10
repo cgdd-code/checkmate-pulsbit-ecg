@@ -494,19 +494,61 @@ class SettingsDialog(QDialog):
         self.accept()
 
 
-def show_about(parent) -> None:
+def notices_path() -> Path | None:
+    """THIRD_PARTY_NOTICES.md: im gebauten Programm neben den Programmdateien, in der Entwicklung im Repository."""
+    import sys
+
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+    p = (base / "THIRD_PARTY_NOTICES.md").resolve()
+    return p if p.exists() else None
+
+
+def about_html() -> str:
+    from PySide6.QtCore import QCoreApplication, QUrl
+
+    from ..analysis import registry
+
     what = QMessageBox.tr("Reads, archives and displays single-lead ECGs of a Checkme Plus device.")
     lic = QMessageBox.tr("License: GNU General Public License v3.0 or later.")
     device = QMessageBox.tr("For the device “Checkme Plus” (USB device type 53 / Bluetooth name “Pulsebit ####”). "
                             "Other models are not supported.")
-    trademark = texts.trademark()
-    QMessageBox.about(
-        parent, QMessageBox.tr("About %1").replace("%1", APP_NAME),
+    t_engines = QCoreApplication.translate("About", "Analysis engines (hints, not a diagnosis)")
+    t_own = QCoreApplication.translate("About", "own engine of this project")
+    t_missing = QCoreApplication.translate("About", "not installed")
+    t_third = QCoreApplication.translate(
+        "About", "Independent open-source project, used unchanged. This project has no affiliation with its authors; "
+                 "they have not reviewed or endorsed it.")
+    t_license = QCoreApplication.translate("About", "License: %1")
+    t_cite = QCoreApplication.translate("About", "Reference: %1")
+    t_other = QCoreApplication.translate(
+        "About", "Further open-source components: Qt for Python / PySide6 (LGPL-3.0), NumPy and SciPy (BSD), "
+                 "bleak (MIT), hidapi (BSD-style); with NeuroKit2 also pandas, scikit-learn, PyWavelets and matplotlib.")
+    t_notices = QCoreApplication.translate("About", "License texts of all components: %1")
+    items = []
+    for e in registry.engines():
+        ok, _ = e.available()
+        version = e.version if ok else t_missing
+        if not e.third_party:
+            items.append(f"<li><b>{e.name} {version}</b> – {t_own}</li>")
+            continue
+        items.append(
+            f"<li><b>{e.name}</b> {version} – {e.copyright}<br>{t_license.replace('%1', e.license)} · "
+            f"<a href='{e.url}'>{e.url}</a><br><small>{t_third}<br>{t_cite.replace('%1', e.citation)}</small></li>")
+    np_ = notices_path()
+    notices = (t_notices.replace("%1", f"<a href='{QUrl.fromLocalFile(str(np_)).toString()}'>THIRD_PARTY_NOTICES.md</a>")
+               if np_ else t_notices.replace("%1", "THIRD_PARTY_NOTICES.md"))
+    return (
         f"<h3>{APP_NAME} {__version__}</h3>"
         f"<p><b>{texts.disclaimer()}</b></p>"
         f"<p>{what}</p>"
         f"<p>{device}</p>"
-        f"<p><small>{trademark}</small></p>"
+        f"<p><b>{t_engines}</b></p><ul>{''.join(items)}</ul>"
+        f"<p><small>{t_other}<br>{notices}</small></p>"
+        f"<p><small>{texts.trademark()}</small></p>"
         f"<p><a href='{PROJECT_URL}'>{PROJECT_URL}</a></p>"
-        f"<p>{lic}</p>",
+        f"<p>{lic}</p>"
     )
+
+
+def show_about(parent) -> None:
+    QMessageBox.about(parent, QMessageBox.tr("About %1").replace("%1", APP_NAME), about_html())

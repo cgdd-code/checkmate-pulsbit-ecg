@@ -82,7 +82,10 @@ macOS fragt einmal nach der Bluetooth-Freigabe für das Terminal (bzw. das Progr
 
 ## 6. Ansehen
 
-- Liste nach Person, Zeitraum oder per Klick auf Kalendertage filtern (Tage mit Aufnahmen sind markiert).
+- Liste nach Person, Zeitraum oder per Klick auf Kalendertage filtern (Tage mit Aufnahmen sind markiert, gewählte Tage
+  bekommen einen grünen Haken; beim Darüberfahren erscheint die Zahl der Aufnahmen).
+- **Große EKG-Ansicht** (Werkzeugleiste, Strg+L / Cmd+L) blendet Auswahl, Kalender und Liste aus, das EKG füllt das
+  Fenster; **◀ / ▶** (Alt+← / Alt+→) blättern zur vorherigen/nächsten Aufnahme der Liste, auch in der großen Ansicht.
 - Das EKG erscheint auf Millimeterpapier, 10 s pro Zeile. **An Fensterbreite anpassen** (Standard) nutzt die volle Breite;
   ausgeschaltet gilt der Zoom-Regler (100 % ≈ Echtgröße).
 - Filter: Profil wählen (Roh, Monitor, Diagnostisch) oder einzelne Filter schalten. Die Originaldaten bleiben unverändert.

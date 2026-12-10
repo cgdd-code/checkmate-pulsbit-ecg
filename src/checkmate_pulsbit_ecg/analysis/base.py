@@ -86,6 +86,12 @@ class Engine(Protocol):
     key: str
     name: str
     version: str
+    # Herkunft für den „Über“-Dialog und die Lizenzhinweise
+    third_party: bool  # True = fremdes Projekt (Name, Lizenz, Urheber nennen)
+    license: str
+    copyright: str
+    url: str
+    citation: str
 
     def available(self) -> tuple[bool, str]:
         """(verfügbar, Begründung falls nicht)."""

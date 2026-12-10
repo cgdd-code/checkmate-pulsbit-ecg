@@ -9,7 +9,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
-    QTableView, QVBoxLayout, QWidget,
+    QTableView, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .. import APP_NAME
@@ -60,6 +60,10 @@ class MainWindow(QMainWindow):
         self.act_report = act(self.tr("Report (PDF) …"), self.report, "Ctrl+P")
         self.act_export = act(self.tr("Export …"), self.export, "Ctrl+E")
         self.act_analyze = act(self.tr("Analyse …"), self.analyze)
+        tb.addSeparator()
+        self.act_large = act(self.tr("Large ECG view"), self._set_large_ecg, "Ctrl+L")
+        self.act_large.setCheckable(True)
+        self.act_large.setToolTip(self.tr("Hide selection, calendar and list to enlarge the ECG (Ctrl+L)"))
         act(self.tr("Persons …"), self.edit_persons)
         tb.addSeparator()
         act(self.tr("Settings …"), self.edit_settings)
@@ -134,6 +138,16 @@ class MainWindow(QMainWindow):
         self.show_beats.setToolTip(self.tr("Beats found by the automatic analysis (hint, not a diagnosis)"))
         self.show_beats.setChecked(self.settings.value("show_beats", "true") in (True, "true"))
         self.show_beats.toggled.connect(self._toggle_beats)
+        self.btn_prev = QToolButton()
+        self.btn_prev.setText("◀")
+        self.btn_prev.setToolTip(self.tr("Previous recording (Alt+Left)"))
+        self.btn_prev.setShortcut(QKeySequence("Alt+Left"))
+        self.btn_prev.clicked.connect(lambda: self.step_recording(-1))
+        self.btn_next = QToolButton()
+        self.btn_next.setText("▶")
+        self.btn_next.setToolTip(self.tr("Next recording (Alt+Right)"))
+        self.btn_next.setShortcut(QKeySequence("Alt+Right"))
+        self.btn_next.clicked.connect(lambda: self.step_recording(1))
         self.paper = EcgPaperView()
         scroll = QScrollArea()
         scroll.setWidget(self.paper)
@@ -156,6 +170,8 @@ class MainWindow(QMainWindow):
         bl = QVBoxLayout(bottom)
         bl.setContentsMargins(0, 0, 0, 0)
         fl = QHBoxLayout()
+        fl.addWidget(self.btn_prev)
+        fl.addWidget(self.btn_next)
         fl.addWidget(self.filters, 1)
         fl.addWidget(self.show_beats)
         fl.addWidget(self.fit)
@@ -166,7 +182,7 @@ class MainWindow(QMainWindow):
         bl.addWidget(self.analysis_info)
         bl.addWidget(scroll, 1)
         # oben: Auswahl/Kalender links neben der Liste (gleiche Höhe); unten: EKG über die ganze Breite
-        upper = QSplitter(Qt.Horizontal)
+        upper = self.upper = QSplitter(Qt.Horizontal)
         upper.addWidget(left)
         upper.addWidget(top)
         upper.setStretchFactor(0, 0)
@@ -179,6 +195,9 @@ class MainWindow(QMainWindow):
         main.setStretchFactor(1, 1)
         main.setSizes([left.sizeHint().height(), 600])
         self.setCentralWidget(main)
+        if self.settings.value("large_ecg", "false") in (True, "true"):
+            self.act_large.setChecked(True)
+            self._set_large_ecg(True)
         self.statusBar().addPermanentWidget(QLabel(f"<b>{texts.disclaimer()}</b>"))
 
     def eventFilter(self, obj, event) -> bool:
@@ -256,6 +275,7 @@ class MainWindow(QMainWindow):
         return [self.model.uuid_at(r) for r in rows if r < len(self.model.rows)]
 
     def show_current(self) -> None:
+        self._update_step_buttons()
         idx = self.table.currentIndex()
         sel = self.table.selectionModel().selectedRows()
         row = idx.row() if idx.isValid() and any(s.row() == idx.row() for s in sel) else (sel[0].row() if sel else -1)
@@ -331,6 +351,32 @@ class MainWindow(QMainWindow):
         if ecg.duration_s < 60:
             lines.append(f"<small>{t_short}</small>")
         return "<br>".join(lines)
+
+    def _set_large_ecg(self, on: bool) -> None:
+        """Große EKG-Ansicht: Auswahl, Kalender und Liste ausblenden (Splitter-Größen bleiben erhalten)."""
+        self.upper.setVisible(not on)
+        self.settings.setValue("large_ecg", "true" if on else "false")
+
+    def _current_row(self) -> int:
+        sel = self.table.selectionModel().selectedRows() if self.table.selectionModel() else []
+        idx = self.table.currentIndex()
+        if idx.isValid() and any(s.row() == idx.row() for s in sel):
+            return idx.row()
+        return sel[0].row() if sel else -1
+
+    def step_recording(self, delta: int) -> None:
+        """Vorherige/nächste Aufnahme der Liste anzeigen – auch bei ausgeblendeter Liste."""
+        n = len(self.model.rows)
+        row = self._current_row()
+        target = (n - 1 if delta < 0 else 0) if row < 0 else row + delta
+        if 0 <= target < n:
+            self.table.selectRow(target)
+            self.table.scrollTo(self.model.index(target, 0))
+
+    def _update_step_buttons(self) -> None:
+        row, n = self._current_row(), len(self.model.rows)
+        self.btn_prev.setEnabled(n > 0 and row != 0)
+        self.btn_next.setEnabled(n > 0 and row != n - 1)
 
     def _toggle_beats(self, on: bool) -> None:
         self.settings.setValue("show_beats", "true" if on else "false")

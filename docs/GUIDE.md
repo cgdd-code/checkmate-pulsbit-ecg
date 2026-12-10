@@ -82,7 +82,10 @@ turned off”.
 
 ## 6. Viewing
 
-- Filter the list by person, period or by clicking days in the calendar (days with recordings are highlighted).
+- Filter the list by person, period or by clicking days in the calendar (days with recordings are highlighted, selected
+  days get a green check mark; hovering a day shows the number of recordings).
+- **Large ECG view** (toolbar, Ctrl+L / Cmd+L) hides selection, calendar and list so the ECG fills the window;
+  **◀ / ▶** (Alt+← / Alt+→) step to the previous/next recording of the list, also in the large view.
 - The ECG is shown on millimetre paper, 10 s per row. **Fit to window width** (default) uses the full width; switch it
   off to use the zoom slider (100 % ≈ real size).
 - Filters: choose a profile (Raw, Monitor, Diagnostic) or switch single filters. The original data never change.

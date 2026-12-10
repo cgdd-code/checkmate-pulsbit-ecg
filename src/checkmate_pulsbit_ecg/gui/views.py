@@ -5,10 +5,10 @@ from __future__ import annotations
 import datetime as dt
 
 import numpy as np
-from PySide6.QtCore import QDate, QPointF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QTextCharFormat
+from PySide6.QtCore import QDate, QEvent, QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPalette, QPen
 from PySide6.QtWidgets import (
-    QCalendarWidget, QCheckBox, QComboBox, QHBoxLayout, QLabel, QSpinBox, QWidget,
+    QCalendarWidget, QCheckBox, QComboBox, QHBoxLayout, QLabel, QSpinBox, QTableView, QToolTip, QWidget,
 )
 
 from ..dsp.filters import PROFILES, FilterSpec
@@ -85,9 +85,17 @@ class EcgPaperView(QWidget):
 
 
 class DayCalendar(QCalendarWidget):
-    """Monatsblatt: Tage mit Aufnahmen markiert; Klick wählt Tage an/ab (Mehrfachauswahl)."""
+    """Monatsblatt: Tage mit Aufnahmen hellrot; Klick wählt Tage an/ab (Mehrfachauswahl), gewählte Tage mit Haken.
+
+    Die Zellen werden selbst gezeichnet, damit die blaue Qt-Hervorhebung des zuletzt angeklickten Datums nicht mit
+    der eigenen Tagesauswahl verwechselt wird.
+    """
 
     days_changed = Signal()
+
+    RECORD_BG = QColor(250, 205, 205)
+    SELECTED_BG = QColor(240, 160, 160)
+    CHECK = QColor(20, 120, 50)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -96,6 +104,9 @@ class DayCalendar(QCalendarWidget):
         self._days: dict[dt.date, int] = {}
         self.selected_days: set[dt.date] = set()
         self.clicked.connect(self._toggle)
+        self._view = self.findChild(QTableView)
+        if self._view is not None:
+            self._view.viewport().installEventFilter(self)
 
     def set_recording_days(self, days: dict[dt.date, int]) -> None:
         self._days = days
@@ -116,16 +127,71 @@ class DayCalendar(QCalendarWidget):
         self.days_changed.emit()
 
     def _refresh(self) -> None:
-        self.setDateTextFormat(QDate(), QTextCharFormat())  # alles zurücksetzen
-        for d in self._days:
-            f = QTextCharFormat()
-            f.setFontWeight(700)
-            if d in self.selected_days:
-                f.setBackground(QColor(190, 50, 50))
-                f.setForeground(QColor(255, 255, 255))
+        self.updateCells()
+
+    def paintCell(self, painter: QPainter, rect: QRect, date: QDate) -> None:
+        d = dt.date(date.year(), date.month(), date.day())
+        n = self._days.get(d, 0)
+        selected = d in self.selected_days
+        other_month = date.month() != self.monthShown()
+        pal = self.palette()
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        bg = self.SELECTED_BG if selected else self.RECORD_BG if n else pal.color(QPalette.Base)
+        painter.fillRect(rect, bg)
+        if selected:
+            pen = QPen(self.CHECK)
+            pen.setWidthF(1.5)
+            painter.setPen(pen)
+            painter.drawRect(QRectF(rect).adjusted(0.75, 0.75, -0.75, -0.75))
+        elif date == QDate.currentDate():
+            painter.setPen(QPen(pal.color(QPalette.Highlight), 1))
+            painter.drawRect(rect.adjusted(1, 1, -2, -2))
+        f = QFont(self.font())
+        f.setBold(bool(n))
+        painter.setFont(f)
+        if other_month:
+            color = pal.color(QPalette.Disabled, QPalette.Text)
+        elif date.dayOfWeek() >= 6:
+            color = QColor(190, 30, 30)
+        else:
+            color = pal.color(QPalette.Text)
+        painter.setPen(color)
+        painter.drawText(rect, Qt.AlignCenter, str(date.day()))
+        if selected:  # Haken oben rechts
+            s = max(7.0, min(rect.width(), rect.height()) * 0.5)
+            x0, y0 = rect.right() - s - 1.5, rect.top() + 1.5
+            path = QPainterPath(QPointF(x0, y0 + s * 0.55))
+            path.lineTo(x0 + s * 0.38, y0 + s * 0.9)
+            path.lineTo(x0 + s, y0 + s * 0.1)
+            pen = QPen(self.CHECK, max(2.0, s * 0.22), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+            painter.setPen(pen)
+            painter.drawPath(path)
+        painter.restore()
+
+    def eventFilter(self, obj, e) -> bool:
+        """Tooltip „n Aufnahmen“ über Tagen mit Aufnahmen."""
+        if e.type() == QEvent.ToolTip and self._view is not None and obj is self._view.viewport():
+            idx = self._view.indexAt(e.pos())
+            d = self._date_at(idx.row(), idx.column()) if idx.isValid() else None
+            if d and self._days.get(d):
+                QToolTip.showText(e.globalPos(), self.tr("%n recording(s)", "", self._days[d]), self._view)
             else:
-                f.setBackground(QColor(250, 205, 205))
-            self.setDateTextFormat(QDate(d.year, d.month, d.day), f)
+                QToolTip.hideText()
+            return True
+        return super().eventFilter(obj, e)
+
+    def _date_at(self, row: int, col: int) -> dt.date | None:
+        """Datum einer Zelle der Monatsansicht (Zeile 0 = Wochentagsköpfe)."""
+        if row < 1:
+            return None
+        first = dt.date(self.yearShown(), self.monthShown(), 1)
+        fdow = self.firstDayOfWeek().value  # Qt: 1 = Montag … 7 = Sonntag
+        offset = (first.isoweekday() - fdow) % 7
+        if offset == 0:
+            offset = 7  # Qt zeigt dann eine ganze Vormonatswoche
+        start = first - dt.timedelta(days=offset)
+        return start + dt.timedelta(days=(row - 1) * 7 + col)
 
 
 class FilterBar(QWidget):

@@ -9,7 +9,7 @@ Unabhängiges Projekt ohne Verbindung zu den Inhabern der Marken „Checkme“ u
 Protokoll- und Formatbeschreibung: ``protocol/`` im Repository.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 # Name und Projekt-URL stehen nur hier.
 APP_NAME = "Checkmate Pulsbit ECG"

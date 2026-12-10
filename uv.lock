@@ -513,7 +513,7 @@ wheels = [
 
 [[package]]
 name = "checkmate-pulsbit-ecg"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "bleak" },

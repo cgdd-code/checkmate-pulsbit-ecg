@@ -111,6 +111,11 @@ class BasicEngine:
     key = "checkmate-basic"
     name = "Checkmate Basic"
     version = VERSION
+    third_party = False
+    license = "GPL-3.0-or-later"
+    copyright = ""
+    url = ""
+    citation = ""
 
     def __init__(self, rhythm: RhythmParams | None = None):
         self.rhythm = rhythm or RhythmParams()

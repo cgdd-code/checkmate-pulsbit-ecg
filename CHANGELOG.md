@@ -4,6 +4,21 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.6.1] – 2026-12-10
+
+### Added
+- **Large ECG view** (toolbar, Ctrl+L): hides selection, calendar and list; state is remembered.
+- **◀ / ▶** buttons (Alt+Left/Right) to step through the recordings of the list, also in the large view.
+- About dialog lists the analysis engines with version; the third-party engine **NeuroKit2** is named with license
+  (MIT), copyright, project link and reference, plus the further open-source components.
+- `THIRD_PARTY_NOTICES.md` (licenses of bundled components), shipped in the built programs together with
+  NeuroKit2's license file.
+- Engines carry their origin (`third_party`, `license`, `copyright`, `url`, `citation`).
+
+### Changed
+- Calendar: selected days are shown with a green check mark and frame instead of a dark red background; Qt's own blue
+  highlight of the last clicked date is gone; tooltip with the number of recordings per day.
+
 ## [0.6.0] – 2026-12-10
 
 ### Added

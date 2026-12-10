@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH).resolve().parent  # noqa: F821 (SPECPATH setzt PyInstaller)
 PKG = ROOT / "src" / "checkmate_pulsbit_ecg"
@@ -28,7 +28,10 @@ a = Analysis(  # noqa: F821
     [str(ROOT / "packaging" / "launcher.py")],
     pathex=[str(ROOT / "src")],
     # Übersetzungen liegen neben dem Paket (gui/app.py: I18N_DIR).
-    datas=[(str(PKG / "i18n" / "*.qm"), "checkmate_pulsbit_ecg/i18n")],
+    # Lizenzhinweise der Fremdkomponenten (Über-Dialog verlinkt THIRD_PARTY_NOTICES.md)
+    datas=[(str(PKG / "i18n" / "*.qm"), "checkmate_pulsbit_ecg/i18n"),
+           (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."), (str(ROOT / "LICENSE"), "."),
+           *copy_metadata("neurokit2")],
     hiddenimports=hidden,
     excludes=["tkinter", "pytest", "pyedflib", "wfdb", "IPython"],
     noarchive=False,

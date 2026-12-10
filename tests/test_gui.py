@@ -99,3 +99,57 @@ def test_analysis_run_store_and_show(window):
     assert window.paper._beats is not None and len(window.paper._beats) > 10
     window.show_beats.setChecked(False)
     assert window.paper._beats is None
+
+
+def test_large_ecg_view_and_stepping(window):
+    window.show()
+    window.act_large.trigger()
+    assert window.upper.isHidden()
+    assert window.settings.value("large_ecg") == "true"
+    window.table.selectRow(0)
+    assert not window.btn_prev.isEnabled() and window.btn_next.isEnabled()
+    first = window.info.text()
+    window.btn_next.click()
+    assert window.table.selectionModel().selectedRows()[0].row() == 1 and window.info.text() != first
+    window.table.selectRow(window.model.rowCount() - 1)
+    assert window.btn_prev.isEnabled() and not window.btn_next.isEnabled()
+    window.act_large.trigger()
+    assert not window.upper.isHidden()
+
+
+def test_calendar_marks_selected_days_with_check(app):
+    import datetime as dt
+
+    from PySide6.QtCore import QDate, QRect
+    from PySide6.QtGui import QImage, QPainter
+
+    from checkmate_pulsbit_ecg.gui.views import DayCalendar
+
+    cal = DayCalendar()
+    day = dt.date(2026, 12, 3)
+    cal.setCurrentPage(2026, 12)
+    cal.set_recording_days({day: 2, dt.date(2026, 12, 4): 1})
+
+    def render(d):
+        img = QImage(40, 30, QImage.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        cal.paintCell(p, QRect(0, 0, 40, 30), QDate(d.year, d.month, d.day))
+        p.end()
+        return img
+
+    before = render(day)
+    cal._toggle(QDate(2026, 12, 3))
+    assert cal.selected_days == {day}
+    after = render(day)
+    corner = [(x, y) for x in range(28, 39) for y in range(2, 12)]
+    assert any(before.pixel(x, y) != after.pixel(x, y) for x, y in corner)  # Haken oben rechts
+    assert cal._date_at(1, 0) <= dt.date(2026, 12, 1) <= cal._date_at(1, 6) or cal._date_at(2, 0) == dt.date(2026, 12, 1)
+
+
+def test_about_names_third_party_engine(app):
+    from checkmate_pulsbit_ecg.gui.dialogs import about_html
+
+    html = about_html()
+    assert "NeuroKit2" in html and "MIT" in html and "https://github.com/neuropsychology/NeuroKit" in html
+    assert "Makowski" in html and "THIRD_PARTY_NOTICES.md" in html

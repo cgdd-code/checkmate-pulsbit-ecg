@@ -104,3 +104,16 @@ def test_scale_in_report(archive, tmp_path):
     assert n > 2  # 12 Zeilen à 5 s, doppelt hoch
     text = doc.getAllText(0).text()
     assert "50 mm/s" in text and "20 mm/mV" in text and "inverted" in text
+
+
+def test_plots_page(archive, tmp_path):
+    from checkmate_pulsbit_ecg.analysis import AnalysisInput
+    from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+
+    uid = _uuid(archive, "20261210090000")
+    archive.save_analysis(uid[0], BasicEngine().analyze(AnalysisInput.from_ecg(archive.ecg(uid[0]))))
+    n0, _ = _pages(create_report(archive, uid, tmp_path / "a.pdf", "detailed"))
+    n1, doc = _pages(create_report(archive, uid, tmp_path / "b.pdf", "detailed", with_plots=True))
+    assert n1 == n0 + 1
+    text = doc.getAllText(n1 - 1).text()
+    assert "Median beat and rhythm" in text and "Poincaré" in text

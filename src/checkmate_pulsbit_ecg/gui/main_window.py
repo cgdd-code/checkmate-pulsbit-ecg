@@ -9,7 +9,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
-    QTableView, QToolButton, QVBoxLayout, QWidget,
+    QTabWidget, QTableView, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .. import APP_NAME
@@ -17,14 +17,14 @@ from ..archive import Archive
 from ..device import formats
 from ..dsp.filters import apply
 from ..export import export_recordings
-from . import paper, texts
+from . import paper, plots, texts
 from .help import show_help
 from .dialogs import (
     AnalysisDialog, AnalysisRunDialog, ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog,
     auto_analyze, show_about,
 )
 from .models import RecordingModel
-from .views import DayCalendar, EcgPaperView, FilterBar
+from .views import MARGIN_MM, DayCalendar, EcgPaperView, FilterBar, MmCanvas, OverviewStrip
 
 ALL, UNASSIGNED = -1, -2
 
@@ -213,7 +213,39 @@ class MainWindow(QMainWindow):
         bl.addLayout(dl)
         bl.addWidget(self.info)
         bl.addWidget(self.analysis_info)
-        bl.addWidget(scroll, 1)
+        # Ansichten: EKG-Papier (mit Übersichtszeile), Mittelwertschlag, Rhythmus
+        self.overview = OverviewStrip()
+        self.overview.jump.connect(self._jump_to)
+        for bar in (scroll.verticalScrollBar(), scroll.horizontalScrollBar()):
+            bar.valueChanged.connect(self._update_overview_window)
+            bar.rangeChanged.connect(self._update_overview_window)
+        ecg_tab = QWidget()
+        el = QVBoxLayout(ecg_tab)
+        el.setContentsMargins(0, 0, 0, 0)
+        el.addWidget(self.overview)
+        el.addWidget(scroll, 1)
+        self.median_view = MmCanvas(width_mm=120, height_mm=70)
+        self.rhythm_view = MmCanvas(width_mm=220, height_mm=60)
+        self.median_note = QLabel()
+        self.median_note.setWordWrap(True)
+        self.rhythm_note = QLabel(self.tr(
+            "Tachogram: heart rate of every beat over time. Poincaré plot: each RR interval against the next – a "
+            "regular rhythm forms a tight cluster on the diagonal, an irregular rhythm a wide cloud, premature beats "
+            "(orange) separate islands. Hint, not a diagnosis."))
+        self.rhythm_note.setWordWrap(True)
+        med_tab, rhy_tab = QWidget(), QWidget()
+        for tab, view, note in ((med_tab, self.median_view, self.median_note),
+                                (rhy_tab, self.rhythm_view, self.rhythm_note)):
+            tl_ = QVBoxLayout(tab)
+            tl_.addWidget(view, 1)
+            tl_.addWidget(note)
+        self.views = QTabWidget()
+        self.views.addTab(ecg_tab, self.tr("ECG"))
+        self.views.addTab(med_tab, self.tr("Median beat"))
+        self.views.addTab(rhy_tab, self.tr("Rhythm"))
+        self.views.setCurrentIndex(int(self.settings.value("view_tab", 0)))
+        self.views.currentChanged.connect(lambda i: self.settings.setValue("view_tab", i))
+        bl.addWidget(self.views, 1)
         # oben: Auswahl/Kalender links neben der Liste (gleiche Höhe); unten: EKG über die ganze Breite
         upper = self.upper = QSplitter(Qt.Horizontal)
         upper.addWidget(left)
@@ -253,6 +285,45 @@ class MainWindow(QMainWindow):
     def _show_caliper(self, val) -> None:
         self.caliper_label.setText(self.tr("Caliper: %1").replace("%1", EcgPaperView.caliper_text(*val))
                                    if val else self.tr("Caliper: drag on the ECG"))
+
+    def _set_plots(self, mv, fs: float, beats, waves: dict, engine: str = "") -> None:
+        """Mittelwertschlag und Rhythmus-Grafiken aus den R-Zacken der ersten Engine (wie die Markierungen)."""
+        from ..dsp import beats as beatmod
+
+        if mv is None or beats is None or len(beats) < 3:
+            text = self.tr("not analysed yet (toolbar: Analyse …)") if mv is not None else ""
+            for v in (self.median_view, self.rhythm_view):
+                v.set_painter((lambda p, r, t=text: plots.no_data(p, r, t)) if text else None)
+            self.median_note.setText("")
+            return
+        sign = -1.0 if self.scale().invert else 1.0
+        bs = beatmod.beat_matrix(sign * mv, fs, beats)
+        waves_ms = beatmod.wave_offsets_ms(waves, beats, fs)
+        t_s, rr = beatmod.rr_series(beats, fs)
+        prem = beatmod.premature_mask(beats, fs)
+        prem_rr = prem[1:] if len(prem) > 1 else prem
+        n_prem = int(bs.premature.sum())
+        self.median_view.set_painter(lambda p, r: plots.paint_median_beat(p, r, bs, True, waves_ms))
+        self.rhythm_view.set_painter(lambda p, r: plots.paint_rhythm(p, r, t_s, rr, prem_rr, True))
+        self.median_note.setText(
+            self.tr("Median of %1 normal beats (black), all beats grey, premature beats orange (%2). Beats: %3. "
+                    "Hint, not a diagnosis.").replace("%1", str(len(bs.beats) - n_prem)).replace("%2", str(n_prem))
+            .replace("%3", engine))
+
+    def _update_overview_window(self, *_args) -> None:
+        sc = self.paper.scale()
+        k = self.paper.px_per_mm()
+        if not k:
+            return
+        rh = sc.row_height()
+        y0 = self.scroll.verticalScrollBar().value() / k - MARGIN_MM
+        y1 = y0 + self.scroll.viewport().height() / k
+        self.overview.set_window(max(0.0, y0 / rh) * sc.row_seconds, max(0.0, y1 / rh) * sc.row_seconds)
+
+    def _jump_to(self, t_s: float) -> None:
+        x, y = self.paper.time_to_px(t_s)
+        self.scroll.verticalScrollBar().setValue(int(y - self.scroll.viewport().height() * 0.3))
+        self.scroll.horizontalScrollBar().setValue(int(x - self.scroll.viewport().width() / 2))
 
     def _apply_fit(self) -> None:
         on = self.fit.isChecked()
@@ -330,6 +401,8 @@ class MainWindow(QMainWindow):
         row = idx.row() if idx.isValid() and any(s.row() == idx.row() for s in sel) else (sel[0].row() if sel else -1)
         if row < 0 or row >= len(self.model.rows):
             self.paper.set_signal(None)
+            self.overview.set_signal(None)
+            self._set_plots(None, 250.0, None, {})
             self.info.setText(self.tr("No recording selected."))
             self.analysis_info.setText("")
             return
@@ -340,7 +413,12 @@ class MainWindow(QMainWindow):
         results = self._ordered(results)
         marked = results[0] if results else None  # Markierungen von der ersten Engine der Registry
         beats = marked.beats if marked and self.show_beats.isChecked() else None
-        self.paper.set_signal(apply(ecg.millivolts, ecg.sample_rate_hz, spec), ecg.sample_rate_hz, beats)
+        shown = apply(ecg.millivolts, ecg.sample_rate_hz, spec)
+        self.paper.set_signal(shown, ecg.sample_rate_hz, beats)
+        self.overview.set_signal(shown, ecg.sample_rate_hz, self.scale().invert)
+        self._set_plots(shown, ecg.sample_rate_hz, marked.beats if marked else None, marked.waves if marked else {},
+                        marked.engine_name if marked else "")
+        self._update_overview_window()
         self.analysis_info.setText(self._analysis_html(results, ecg, marked if beats is not None else None))
         mode = ecg.measure_mode
         diag = ", ".join(texts.diagnosis_text(f) for f in ecg.diagnosis.flags)
@@ -522,7 +600,8 @@ class MainWindow(QMainWindow):
         try:
             path = create_report(self.archive, uuids, dlg.target.text(), dlg.variant_key(), dlg.spec(),
                                  add_trend=dlg.add_trend.isChecked(),
-                                 include_analysis=dlg.with_analysis.isChecked(), scale=self.scale())
+                                 include_analysis=dlg.with_analysis.isChecked(), scale=self.scale(),
+                                 with_plots=dlg.with_plots.isChecked())
         except Exception as e:  # noqa: BLE001
             QMessageBox.warning(self, self.tr("Report"), str(e))
             return

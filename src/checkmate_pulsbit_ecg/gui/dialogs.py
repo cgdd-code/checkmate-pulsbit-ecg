@@ -397,6 +397,8 @@ class ReportDialog(QDialog):
             self.variant.addButton(rb, i)
             vl.addWidget(rb)
         self.variant.button(0).setChecked(True)
+        self.with_plots = QCheckBox(self.tr("Detailed: add a page with median beat and rhythm plots"))
+        vl.addWidget(self.with_plots)
         self.add_trend = QCheckBox(self.tr("Append trend table"))
         vl.addWidget(self.add_trend)
         form.addRow(self.tr("Variant:"), var_box)

@@ -377,3 +377,110 @@ class FilterBar(QWidget):
         self.profile.setCurrentIndex(self.profile.findData(key))
         self.profile.blockSignals(False)
         self.changed.emit()
+
+
+class MmCanvas(QWidget):
+    """Zeichenfläche für Diagramme in mm (``plots.py``): ``painter(p, QRectF in mm)`` füllt die Fläche.
+
+    Die Diagramme werden auf eine feste Breite in mm gezeichnet und auf die Widgetbreite skaliert; Klicks liefern mm.
+    """
+
+    clicked_mm = Signal(QPointF)
+
+    def __init__(self, painter=None, width_mm: float = 280.0, height_mm: float = 90.0, parent=None):
+        super().__init__(parent)
+        self._painter = painter
+        self.width_mm, self.height_mm = width_mm, height_mm
+        self.setMinimumHeight(160)
+
+    def set_painter(self, painter) -> None:
+        self._painter = painter
+        self.update()
+
+    def k(self) -> float:
+        """Pixel je mm: etwa Bildschirm-Millimeter (Schrift lesbar); bei kleinen Flächen verkleinert, damit das
+        Diagramm mindestens ``width_mm`` × ``height_mm`` hat."""
+        real = max(2.5, self.logicalDpiX() / 25.4)
+        return min(real, max(1.5, min(self.width() / self.width_mm, self.height() / self.height_mm)) * 1.6)
+
+    def mousePressEvent(self, e) -> None:  # noqa: N802
+        k = self.k()
+        self.clicked_mm.emit(QPointF(e.position().x() / k, e.position().y() / k))
+        super().mousePressEvent(e)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(255, 255, 255))
+        if self._painter is None:
+            return
+        p.setRenderHint(QPainter.Antialiasing)
+        k = self.k()
+        p.scale(k, k)
+        self._painter(p, QRectF(0, 0, self.width() / k, self.height() / k))
+        p.end()
+
+
+class OverviewStrip(QWidget):
+    """Die ganze Aufnahme gestaucht in einer Zeile; der sichtbare Ausschnitt als Rahmen, Klick springt dorthin."""
+
+    jump = Signal(float)  # Zeit in s
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._env: tuple[np.ndarray, np.ndarray] | None = None
+        self._dur = 0.0
+        self._window = (0.0, 0.0)
+        self._invert = False
+        self.setFixedHeight(34)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip(self.tr("Whole recording – click to jump there"))
+
+    def set_signal(self, mv, fs: float = 250.0, invert: bool = False) -> None:
+        self._invert = invert
+        if mv is None or len(mv) < 2:
+            self._env, self._dur = None, 0.0
+        else:
+            mv = np.asarray(mv, dtype=float) - float(np.median(mv))
+            n = 1200  # Spalten (Hüllkurve min/max)
+            edges = np.linspace(0, len(mv), n + 1).astype(int)
+            lo = np.array([mv[a:b].min() if b > a else 0 for a, b in zip(edges[:-1], edges[1:])])
+            hi = np.array([mv[a:b].max() if b > a else 0 for a, b in zip(edges[:-1], edges[1:])])
+            self._env, self._dur = (lo, hi), (len(mv) - 1) / fs
+        self.update()
+
+    def set_window(self, t0: float, t1: float) -> None:
+        self._window = (t0, t1)
+        self.update()
+
+    def mousePressEvent(self, e) -> None:  # noqa: N802
+        if self._dur:
+            self.jump.emit(max(0.0, min(self._dur, e.position().x() / max(1, self.width()) * self._dur)))
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.fillRect(self.rect(), QColor(255, 255, 255))
+        if self._env is None:
+            return
+        lo, hi = self._env
+        if self._invert:
+            lo, hi = -hi, -lo
+        h = self.height()
+        amp = max(0.5, float(np.percentile(hi, 99)), float(-np.percentile(lo, 1)))
+        mid = h * 0.55
+        sc = (h * 0.45) / amp
+        n = len(lo)
+        w = self.width()
+        p.setPen(QPen(QColor(60, 60, 60), 1))
+        for i in range(n):
+            x = i / n * w
+            p.drawLine(QPointF(x, mid - hi[i] * sc), QPointF(x, mid - lo[i] * sc))
+        t0, t1 = self._window
+        if t1 > t0 and self._dur:
+            r = QRectF(t0 / self._dur * w, 1, max(3.0, (t1 - t0) / self._dur * w), h - 2)
+            p.fillRect(r, QColor(0, 110, 190, 40))
+            p.setPen(QPen(QColor(0, 110, 190), 1.5))
+            p.drawRect(r)
+        p.setPen(QColor(150, 150, 150))
+        p.drawRect(QRectF(0.5, 0.5, w - 1, h - 1))
+        p.end()
+

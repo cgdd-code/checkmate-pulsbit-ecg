@@ -220,3 +220,31 @@ def test_paper_scale_and_caliper(window):
     mouse(QEvent.MouseButtonPress, 5.0, y)
     mouse(QEvent.MouseButtonRelease, 5.0, y, Qt.NoButton)
     assert view.caliper() is None
+
+
+def test_views_median_rhythm_overview(window):
+    from checkmate_pulsbit_ecg.analysis import AnalysisInput
+    from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
+
+    # ohne Analyse: Hinweis statt Diagramm
+    window.table.selectRow(window.model.rowCount() - 1)
+    assert window.median_note.text() == ""
+    for i in range(3):
+        window.views.setCurrentIndex(i)
+        window.grab()
+    uid = window.model.rows[-1]["record_uuid"]
+    window.archive.save_analysis(uid, BasicEngine().analyze(AnalysisInput.from_ecg(window.archive.ecg(uid))))
+    window.show_current()
+    assert "%" not in window.median_note.text() and "Checkmate Basic" in window.median_note.text()
+    for i in range(3):
+        window.views.setCurrentIndex(i)
+        window.grab()
+    # Übersichtszeile: Sprung ans Ende der 5-min-Aufnahme scrollt das Papier
+    window.views.setCurrentIndex(0)
+    window.fit.setChecked(True)
+    window.resize(1200, 900)
+    window.show()
+    window.overview.jump.emit(290.0)
+    assert window.scroll.verticalScrollBar().value() > 0
+    t0, t1 = window.overview._window
+    assert t1 > t0 and t1 >= 250

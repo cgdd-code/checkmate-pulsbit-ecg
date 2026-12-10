@@ -25,7 +25,7 @@ from .. import APP_NAME, PROJECT_URL, __version__
 from ..archive import Archive
 from ..device import formats
 from ..dsp.filters import FilterSpec, apply
-from . import paper, texts
+from . import paper, plots, texts
 
 VARIANTS = ("detailed", "compact", "trend")
 
@@ -227,7 +227,7 @@ def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -
     return y + 2
 
 
-def _detailed(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None:
+def _detailed(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool, with_plots: bool = False) -> None:
     y = M_T
     for i, r in enumerate(recs):
         if i or not first:
@@ -245,6 +245,40 @@ def _detailed(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> Non
                 cont = QCoreApplication.translate("Report", "%1 – %2 (continued)").replace("%1", _fmt_dt(r.row["recorded_at_local"])).replace(
                     "%2", r.person)
                 y += doc.text(M_L, y, CONTENT_W, cont, 9, bold=True) + 2
+        if with_plots and r.analyses and r.beats is not None and len(r.beats) >= 3:
+            _plots_page(doc, r)
+
+
+def _plots_page(doc: _Doc, r: _Rec) -> None:
+    """Seite „Mittelwertschlag und Rhythmus“ zu einer Aufnahme (aus den R-Zacken der ersten Engine)."""
+    from ..dsp import beats as beatmod
+
+    fs = r.ecg.sample_rate_hz
+    a = r.analyses[0]
+    y = doc.new_page()
+    title = QCoreApplication.translate("Report", "Median beat and rhythm – %1 – %2").replace(
+        "%1", _fmt_dt(r.row["recorded_at_local"])).replace("%2", r.person)
+    y += doc.text(M_L, y, CONTENT_W, title, 12, bold=True) + 1
+    note = QCoreApplication.translate(
+        "Report", "From the R peaks of %1 (automatic analysis – hint, not a diagnosis). Median beat: 1 small box = "
+                  "40 ms × 0.1 mV; premature beats orange.").replace("%1", f"{a.engine_name} {a.engine_version}")
+    y += doc.text(M_L, y, CONTENT_W, note, 8, color=QColor(90, 90, 90)) + 2
+    sign = -1.0 if doc.scale.invert else 1.0
+    bs = beatmod.beat_matrix(sign * np.asarray(r.mv), fs, a.beats)
+    waves_ms = beatmod.wave_offsets_ms(a.waves, a.beats, fs)
+    t_s, rr = beatmod.rr_series(a.beats, fs)
+    prem = beatmod.premature_mask(a.beats, fs)
+    prem_rr = prem[1:] if len(prem) > 1 else prem
+    h1 = (doc.bottom - y) * 0.58
+    h2 = doc.bottom - y - h1 - 4
+    doc.p.save()
+    doc.p.scale(doc.k, doc.k)
+    plots.paint_median_beat(doc.p, QRectF(M_L, y, 150, h1), bs, False, waves_ms)
+    plots.paint_poincare(doc.p, QRectF(M_L + 160, y, CONTENT_W - 160, h1), rr, prem_rr, False)
+    y2 = y + h1 + 4
+    plots.paint_tachogram(doc.p, QRectF(M_L, y2, CONTENT_W * 0.66, h2), t_s, rr, prem_rr, False)
+    plots.paint_rr_histogram(doc.p, QRectF(M_L + CONTENT_W * 0.68, y2, CONTENT_W * 0.32, h2), rr, False)
+    doc.p.restore()
 
 
 def _overview_header(doc: _Doc, y: float, recs: list[_Rec], spec: FilterSpec, title: str) -> float:
@@ -335,6 +369,7 @@ def create_report(
     add_trend: bool = False,
     include_analysis: bool = True,
     scale: paper.Scale | None = None,
+    with_plots: bool = False,
 ) -> Path:
     if variant not in VARIANTS:
         raise ValueError(f"Unbekannte Berichtsvariante: {variant}")
@@ -362,7 +397,10 @@ def create_report(
     doc = _Doc(path, f"{titles[variant]} – {APP_NAME}")
     doc.scale = scale or paper.DEFAULT_SCALE
     try:
-        {"detailed": _detailed, "compact": _compact, "trend": _trend}[variant](doc, recs, spec, True)
+        if variant == "detailed":
+            _detailed(doc, recs, spec, True, with_plots)
+        else:
+            {"compact": _compact, "trend": _trend}[variant](doc, recs, spec, True)
         if add_trend and variant != "trend":
             _trend(doc, recs, spec, False)
     finally:

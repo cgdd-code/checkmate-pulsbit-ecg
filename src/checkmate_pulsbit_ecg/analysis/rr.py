@@ -35,6 +35,20 @@ class RhythmParams:
         return asdict(self)
 
 
+def premature_indices(rr_ms: np.ndarray, p: RhythmParams | None = None) -> list[int]:
+    """Indizes (in der Schlagliste) vorzeitiger Schläge: RR < ``premature_ratio`` × lokaler Median, gefolgt von einer
+    kompensatorischen Pause (RR > ``compensatory_ratio`` × lokaler Median)."""
+    p = p or RhythmParams()
+    rr = np.asarray(rr_ms, dtype=float)
+    out = []
+    for i in range(1, len(rr) - 1):
+        lo, hi = max(0, i - 3), min(len(rr), i + 4)
+        local = np.median(np.delete(rr[lo:hi], i - lo))
+        if rr[i] < p.premature_ratio * local and rr[i + 1] > p.compensatory_ratio * local:
+            out.append(i + 1)  # Index des vorzeitigen Schlags
+    return out
+
+
 def _sampen(x: np.ndarray, m: int = 2, r: float = 0.2) -> float | None:
     """Sample-Entropie (Richman & Moorman 2000), Toleranz r × Standardabweichung."""
     x = np.asarray(x, dtype=float)
@@ -110,12 +124,7 @@ def metrics_and_hints(beats: np.ndarray, fs: float, duration_s: float, rhythm_ok
         m.update({k: (round(v, 3) if v is not None else None) for k, v in _freq_domain(bs, rr).items()})
 
     # Extrasystolen (vorzeitig + kompensatorische Pause)
-    premature = []
-    for i in range(1, len(rr) - 1):
-        lo, hi = max(0, i - 3), min(len(rr), i + 4)
-        local = np.median(np.delete(rr[lo:hi], i - lo))
-        if rr[i] < p.premature_ratio * local and rr[i + 1] > p.compensatory_ratio * local:
-            premature.append(i + 1)  # Index des vorzeitigen Schlags
+    premature = premature_indices(rr, p)
     m["premature_beats"] = len(premature)
 
     # Vorhofflimmern-Merkmale ohne Extrasystolen: das vorzeitige Intervall und die Pause danach entfernen

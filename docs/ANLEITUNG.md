@@ -39,8 +39,10 @@ Ihrem Rechner; nichts wird irgendwohin gesendet.
   `Checkmate Pulsbit ECG.exe` starten. Das Programm ist nicht signiert: SmartScreen fragt einmal – „Weitere
   Informationen“ → „Trotzdem ausführen“. Ein Treiber ist nicht nötig; das Gerät ist ein Standard-HID-Gerät, Bluetooth
   läuft über den Windows-Bluetooth-Stack.
-- **macOS 12 oder neuer:** die App selbst mit `./scripts/build_macos.sh` bauen (siehe unten); Ergebnis ist
-  `dist/Checkmate Pulsbit ECG.app` und eine DMG. Sie ist nur ad-hoc signiert: beim ersten Start Rechtsklick → **Öffnen**.
+- **macOS 12 oder neuer (Apple Silicon):** `checkmate-pulsbit-ecg-X.Y.Z-macos-arm64.dmg` aus denselben Releases
+  herunterladen, öffnen und die App in „Programme“ ziehen. Sie ist nur ad-hoc signiert, nicht notarisiert: beim ersten
+  Start Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen** (ältere macOS: Rechtsklick → **Öffnen**).
+  Für Intel-Macs die App selbst mit `./scripts/build_macos.sh` bauen.
 
 ### Aus dem Quellcode
 
@@ -255,7 +257,7 @@ Das gebaute Programm prüft sich mit `--selftest` selbst (Bibliotheken, Überset
 | Bluetooth: „turned off“ unter macOS | Systemeinstellungen → Datenschutz & Sicherheit → Bluetooth: das Programm (bzw. Terminal) erlauben. |
 | Bluetooth: Gerät nicht gefunden | Bluetooth am Gerät aktiv? Hersteller-App auf dem Handy getrennt? |
 | Windows: SmartScreen-Warnung | Das Programm ist nicht signiert: „Weitere Informationen“ → „Trotzdem ausführen“. |
-| macOS: „kann nicht geöffnet werden“ | Rechtsklick auf die App → **Öffnen** (nur einmal). |
+| macOS: „kann nicht geöffnet werden“ | Systemeinstellungen → Datenschutz & Sicherheit → **Dennoch öffnen** (ältere macOS: Rechtsklick auf die App → **Öffnen**), nur einmal. |
 | Erste Analyse dauert etwas | NeuroKit2 lädt beim ersten Mal seine Bibliotheken; danach geht es schnell. |
 | Keine Rhythmus-Hinweise | Die Signalqualität reichte nicht (steht in der Analysezeile). Mit ruhigem Kontakt neu messen. |
 | Ungewöhnliche Dauer / „5-Minuten-Aufnahme ohne Kabel“ | Nur ein Hinweis; die Aufnahme wird trotzdem importiert. |

@@ -38,8 +38,10 @@ sent anywhere.
   [releases](https://github.com/cgdd-code/checkmate-pulsbit-ecg/releases), unzip it and start
   `Checkmate Pulsbit ECG.exe`. The program is not signed: SmartScreen asks once – “More info” → “Run anyway”.
   No driver is needed; the device is a standard HID device, Bluetooth uses the Windows Bluetooth stack.
-- **macOS 12 or newer:** build the app yourself with `./scripts/build_macos.sh` (see below); the result is
-  `dist/Checkmate Pulsbit ECG.app` and a DMG. It is ad-hoc signed: on first start right-click → **Open**.
+- **macOS 12 or newer (Apple Silicon):** download `checkmate-pulsbit-ecg-X.Y.Z-macos-arm64.dmg` from the same
+  releases, open it and drag the app to Applications. It is ad-hoc signed, not notarised: on the first start choose
+  System Settings → Privacy & Security → **Open Anyway** (older macOS: right-click → **Open**). For Intel Macs build
+  the app yourself with `./scripts/build_macos.sh`.
 
 ### From the source code
 
@@ -249,7 +251,7 @@ The built program checks itself with `--selftest` (imports, translations, help, 
 | Bluetooth: “turned off” on macOS | System Settings → Privacy & Security → Bluetooth: allow the app (or Terminal). |
 | Bluetooth: device not found | Bluetooth on the device active? Vendor app on the phone disconnected? |
 | Windows: SmartScreen warning | The program is not signed: “More info” → “Run anyway”. |
-| macOS: “cannot be opened” | Right-click the app → **Open** (only once). |
+| macOS: “cannot be opened” | System Settings → Privacy & Security → **Open Anyway** (older macOS: right-click the app → **Open**), only once. |
 | First analysis takes a while | NeuroKit2 loads its libraries on first use; later runs are fast. |
 | No rhythm hints | The signal quality was insufficient (shown in the analysis line). Record again with steady contact. |
 | Unusual length / “5-minute recording without cable” | Shown as a note only; the recording is still imported. |

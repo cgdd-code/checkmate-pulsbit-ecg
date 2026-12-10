@@ -86,7 +86,9 @@ Die Bilder zeigen künstliche Daten und erfundene Personen.
 - **Windows:** Zu jedem Release gibt es `checkmate-pulsbit-ecg-X.Y.Z-windows-x64.zip` unter
   [Releases](https://github.com/cgdd-code/checkmate-pulsbit-ecg/releases) – entpacken, `Checkmate Pulsbit ECG.exe`
   starten. Nicht signiert, daher fragt SmartScreen einmal: „Weitere Informationen“ → „Trotzdem ausführen“.
-- **macOS:** die App bauen (`dist/Checkmate Pulsbit ECG.app` und eine DMG; ad-hoc signiert, nicht notarisiert, für die
+- **macOS (Apple Silicon):** `checkmate-pulsbit-ecg-X.Y.Z-macos-arm64.dmg` aus denselben Releases – öffnen und die
+  App in „Programme“ ziehen. Sie ist nur ad-hoc signiert, nicht notarisiert: beim ersten Start Systemeinstellungen →
+  Datenschutz & Sicherheit → „Dennoch öffnen“ (ältere macOS: Rechtsklick → Öffnen). Oder selbst bauen (für die
   Architektur des bauenden Macs):
 
   ```bash

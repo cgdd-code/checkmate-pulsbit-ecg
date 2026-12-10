@@ -12,12 +12,13 @@ from . import texts
 
 
 class RecordingModel(QAbstractTableModel):
-    COLUMNS = ("time", "duration", "person", "slot", "hr", "lead", "electrodes", "diagnosis")
+    COLUMNS = ("time", "duration", "person", "slot", "hr", "lead", "electrodes", "diagnosis", "note")
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.rows: list[dict] = []
         self.persons: dict[int, str] = {}
+        self.notes: dict = {}  # record_uuid -> Note
 
     def headers(self) -> list[str]:
         return [
@@ -29,12 +30,14 @@ class RecordingModel(QAbstractTableModel):
             QCoreApplication.translate("RecordingModel", "Lead"),
             QCoreApplication.translate("RecordingModel", "Electrodes"),
             QCoreApplication.translate("RecordingModel", "Device finding"),
+            QCoreApplication.translate("RecordingModel", "Note"),
         ]
 
-    def set_rows(self, rows, persons: dict[int, str]) -> None:
+    def set_rows(self, rows, persons: dict[int, str], notes: dict | None = None) -> None:
         self.beginResetModel()
         self.rows = [dict(r) for r in rows]
         self.persons = persons
+        self.notes = notes or {}
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
@@ -72,6 +75,11 @@ class RecordingModel(QAbstractTableModel):
                 return texts.electrodes_text(formats.measure_mode(r["measure_mode"]).electrodes)
             if col == "diagnosis":
                 return ", ".join(texts.diagnosis_text(f) for f in diag.flags)
+            if col == "note":
+                note = self.notes.get(r["record_uuid"])
+                return texts.note_text(note) if note else ""
+        if role == Qt.ToolTipRole and col == "note" and self.notes.get(r["record_uuid"]):
+            return texts.note_text(self.notes[r["record_uuid"]])
         if role == Qt.ForegroundRole and col == "diagnosis" and not diag.regular:
             return QColor(170, 30, 30)
         if role == Qt.ForegroundRole and col == "person" and r["person_id"] is None:

@@ -158,3 +158,13 @@ def test_export_includes_analysis(archive, tmp_path):
     res2 = export_recordings(archive, [u], tmp_path / "b", ["csv", "wfdb"], include_analysis=False)
     assert not list((res2.directory / "csv").glob("*_beats.csv"))
     assert not list((res2.directory / "wfdb").glob("*.qrs"))
+
+
+def test_export_includes_note(archive, tmp_path):
+    u = archive.recordings()[0]["record_uuid"]
+    archive.set_note(u, "nach dem Kaffee", ["palpitations"])
+    res = export_recordings(archive, [u], tmp_path / "n", ["json"])
+    doc = json.loads(next((res.directory / "json").glob("*.json")).read_text(encoding="utf-8"))
+    assert doc["note"]["text"] == "nach dem Kaffee" and doc["note"]["tags"] == ["palpitations"]
+    manifest = json.loads((res.directory / "export_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["records"][0]["note"]["tags"] == ["palpitations"]

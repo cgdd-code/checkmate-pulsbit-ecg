@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, QStandardPaths, Qt, QThread
 from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGridLayout, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
     QProgressBar, QRadioButton, QSpinBox, QVBoxLayout, QWidget,
 )
@@ -556,3 +556,38 @@ def about_html() -> str:
 
 def show_about(parent) -> None:
     QMessageBox.about(parent, QMessageBox.tr("About %1").replace("%1", APP_NAME), about_html())
+
+
+class NoteDialog(QDialog):
+    """Notiz und Symptom-Schlagworte zu einer Aufnahme (für Bericht, Export und Filter)."""
+
+    def __init__(self, parent, title: str, note):
+        super().__init__(parent)
+        from ..archive.store import NOTE_TAGS
+
+        self.setWindowTitle(self.tr("Note – %1").replace("%1", title))
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(self.tr("Symptoms and situation:")))
+        grid = QGridLayout()
+        self.boxes: dict[str, QCheckBox] = {}
+        for i, key in enumerate(NOTE_TAGS):
+            cb = QCheckBox(texts.note_tag_text(key))
+            cb.setChecked(key in note.tags)
+            self.boxes[key] = cb
+            grid.addWidget(cb, i // 3, i % 3)
+        lay.addLayout(grid)
+        lay.addWidget(QLabel(self.tr("Note (free text, e.g. activity, medication, how you felt):")))
+        self.text = QPlainTextEdit(note.text)
+        self.text.setMinimumHeight(90)
+        lay.addWidget(self.text)
+        hint = QLabel(self.tr("The note appears in the list, in reports and exports, and can be used as a filter."))
+        hint.setWordWrap(True)
+        lay.addWidget(hint)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def values(self) -> tuple[str, list[str]]:
+        return self.text.toPlainText(), [k for k, cb in self.boxes.items() if cb.isChecked()]
+

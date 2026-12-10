@@ -24,7 +24,7 @@ from ..analysis.base import AnalysisResult
 from ..device import formats
 from ..device.session import DownloadResult
 
-SCHEMA_VERSION = 2  # 2: Tabelle analysis (automatische Analyse, zusätzlich zu den Rohdaten)
+SCHEMA_VERSION = 3  # 2: Tabelle analysis (automatische Analyse); 3: Tabelle recording_note (Notizen, Symptome)
 DEFAULT_BACKUP_KEEP = 10
 DB_NAME = "archiv.sqlite"
 
@@ -100,7 +100,30 @@ CREATE TABLE IF NOT EXISTS import_conflict (
     new_sha256  TEXT NOT NULL,
     detected_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS recording_note (  -- Notiz und Symptom-Schlagworte des Nutzers je Aufnahme
+    record_uuid TEXT PRIMARY KEY REFERENCES recording(record_uuid),
+    text        TEXT NOT NULL DEFAULT '',
+    tags        TEXT NOT NULL DEFAULT '[]', -- JSON-Liste fester Schlüssel (NOTE_TAGS)
+    updated_at  TEXT NOT NULL            -- UTC ISO
+);
 """
+
+# Feste Schlagworte für Symptome und Situation (Schlüssel englisch, Texte in gui/texts.py)
+NOTE_TAGS = ("palpitations", "racing_heart", "dizziness", "chest_pain", "shortness_of_breath", "at_rest",
+             "after_exercise", "after_medication", "routine_check")
+
+
+@dataclass(frozen=True)
+class Note:
+    text: str = ""
+    tags: tuple[str, ...] = ()
+    updated_at: str = ""
+
+    def __bool__(self) -> bool:
+        return bool(self.text.strip() or self.tags)
+
+    def to_dict(self) -> dict:
+        return {"text": self.text, "tags": list(self.tags), "updated_at": self.updated_at}
 
 
 def _utcnow() -> str:
@@ -199,7 +222,8 @@ class Archive:
             self.db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
             self.db.execute("INSERT OR IGNORE INTO meta VALUES ('backup_keep', ?)", (str(DEFAULT_BACKUP_KEEP),))
         v = int(self.setting("schema_version"))
-        # Migrationen: v1 → v2 legt nur die Tabelle analysis an (geschieht über _SCHEMA), Daten bleiben unverändert.
+        # Migrationen: v1 → v2 (Tabelle analysis) und v2 → v3 (Tabelle recording_note) legen nur Tabellen an
+        # (geschieht über _SCHEMA), vorhandene Daten bleiben unverändert.
         if v < SCHEMA_VERSION:
             self.set_setting("schema_version", str(SCHEMA_VERSION))
 
@@ -471,6 +495,46 @@ class Archive:
         out: dict[str, AnalysisResult] = {}
         for r in self.analyses(record_uuid):
             out.setdefault(r.engine, r)
+        return out
+
+    # ------------------------------------------------------------------ Notizen
+
+    def note(self, record_uuid: str) -> Note:
+        row = self.db.execute("SELECT text, tags, updated_at FROM recording_note WHERE record_uuid = ?",
+                              (record_uuid,)).fetchone()
+        return Note(row[0], tuple(json.loads(row[1])), row[2]) if row else Note()
+
+    def notes(self) -> dict[str, Note]:
+        """record_uuid → Notiz (nur Aufnahmen mit Notiz)."""
+        return {r[0]: Note(r[1], tuple(json.loads(r[2])), r[3])
+                for r in self.db.execute("SELECT record_uuid, text, tags, updated_at FROM recording_note")}
+
+    def set_note(self, record_uuid: str, text: str, tags=()) -> Note:
+        """Notiz speichern (leer: löschen). Unbekannte Schlagworte werden abgelehnt."""
+        if self.db.execute("SELECT 1 FROM recording WHERE record_uuid = ?", (record_uuid,)).fetchone() is None:
+            raise KeyError(record_uuid)
+        unknown = set(tags) - set(NOTE_TAGS)
+        if unknown:
+            raise ValueError(f"Unbekannte Schlagworte: {sorted(unknown)}")
+        tags = tuple(t for t in NOTE_TAGS if t in set(tags))  # Reihenfolge fest nach NOTE_TAGS
+        note = Note(text.strip(), tags, _utcnow())
+        with self.db:
+            if note:
+                self.db.execute("INSERT OR REPLACE INTO recording_note VALUES (?, ?, ?, ?)",
+                                (record_uuid, note.text, json.dumps(list(tags)), note.updated_at))
+            else:
+                self.db.execute("DELETE FROM recording_note WHERE record_uuid = ?", (record_uuid,))
+        return note
+
+    def hint_codes(self) -> dict[str, set[str]]:
+        """record_uuid → Hinweis-Codes aus dem neuesten Ergebnis je Engine (für Filter und Verlauf)."""
+        latest: dict[tuple[str, str], str] = {}
+        for uid, engine, js in self.db.execute(
+                "SELECT record_uuid, engine, result_json FROM analysis ORDER BY created_at, id"):
+            latest[(uid, engine)] = js  # spätere überschreiben frühere
+        out: dict[str, set[str]] = {}
+        for (uid, _), js in latest.items():
+            out.setdefault(uid, set()).update(h["code"] for h in json.loads(js).get("hints", []))
         return out
 
     def analyzed_engines(self) -> dict[str, set[str]]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import html
 
 from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QLocale, QSettings, Qt
 from PySide6.QtGui import QAction, QKeySequence
@@ -20,7 +21,8 @@ from ..export import export_recordings
 from . import paper, plots, texts
 from .help import show_help
 from .dialogs import (
-    AnalysisDialog, AnalysisRunDialog, ExportDialog, PersonsDialog, ReadDialog, ReportDialog, SettingsDialog,
+    AnalysisDialog, AnalysisRunDialog, ExportDialog, NoteDialog, PersonsDialog, ReadDialog, ReportDialog,
+    SettingsDialog,
     auto_analyze, show_about,
 )
 from .models import RecordingModel
@@ -210,6 +212,11 @@ class MainWindow(QMainWindow):
         dl.addWidget(self.zoom)
         dl.addSpacing(12)
         dl.addWidget(self.caliper_label, 1)
+        self.btn_note = QPushButton(self.tr("Note …"))
+        self.btn_note.setToolTip(self.tr("Symptoms and a note for the selected recording (Ctrl+N)"))
+        self.btn_note.setShortcut(QKeySequence("Ctrl+N"))
+        self.btn_note.clicked.connect(self.edit_note)
+        dl.addWidget(self.btn_note)
         bl.addLayout(dl)
         bl.addWidget(self.info)
         bl.addWidget(self.analysis_info)
@@ -374,7 +381,7 @@ class MainWindow(QMainWindow):
     def refresh_list(self) -> None:
         selected = set(self.selected_uuids())
         rows = self.archive.recordings(**self.query_kwargs())
-        self.model.set_rows(rows, self.person_labels())
+        self.model.set_rows(rows, self.person_labels(), self.archive.notes())
         days = sorted(self.calendar.selected_days)
         self.days_label.setText(", ".join(d.isoformat() for d in days) if days else self.tr("No days selected"))
         self.count_label.setText(self.tr("%1 of %2 recordings").replace("%1", str(len(rows))).replace(
@@ -439,6 +446,9 @@ class MainWindow(QMainWindow):
             f"{t_find}: <b>{diag}</b>",
             f"{t_filter}: {texts.filter_text(spec)} · {t_scale}",
         ]
+        note = self.archive.note(r["record_uuid"])
+        if note:
+            parts.append(f"{self.tr('Note')}: <i>{html.escape(texts.note_text(note))}</i>")
         if warn:
             parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")
         self.info.setText("<br>".join(p for p in parts if p))
@@ -642,9 +652,21 @@ class MainWindow(QMainWindow):
         assign.addAction(self.tr("(not assigned)"), lambda: self.assign(uuids, None))
         if len(uuids) == 1:
             menu.addAction(self.tr("Assignment history …"), lambda: self.show_history(uuids[0]))
+            menu.addAction(self.tr("Note …"), self.edit_note)
         menu.addSeparator()
         menu.addAction(self.tr("Analyse …"), self.analyze)
         menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def edit_note(self) -> None:
+        row = self._current_row()
+        if row < 0:
+            return
+        uid = self.model.uuid_at(row)
+        dlg = NoteDialog(self, self.model.data(self.model.index(row, 0)), self.archive.note(uid))
+        if dlg.exec():
+            text, tags = dlg.values()
+            self.archive.set_note(uid, text, tags)
+            self.refresh_list()
 
     def assign(self, uuids: list[str], person_id: int | None) -> None:
         note, ok = QInputDialog.getText(self, self.tr("Assign"), self.tr("Reason (optional):"))

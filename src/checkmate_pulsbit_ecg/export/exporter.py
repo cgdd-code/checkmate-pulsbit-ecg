@@ -132,6 +132,9 @@ def export_recordings(
             "filter": {"spec": spec.to_dict(), "description": spec.describe()},
             "original_sha256": row["ecg_sha256"],
         }
+        note = archive.note(ruuid)
+        if note:
+            meta["note"] = note.to_dict()  # Notiz und Symptom-Schlagworte des Nutzers
         analyses = []
         if include_analysis:
             found = archive.latest_analyses(ruuid)
@@ -141,7 +144,8 @@ def export_recordings(
             "results": [a.to_dict() for a in analyses],
         }
         manifest_records.append({"basis": basis, **{k: meta[k] for k in
-                                ("record_uuid", "record_name", "recorded_at_local", "person", "device_user_slot")}})
+                                ("record_uuid", "record_name", "recorded_at_local", "person", "device_user_slot")},
+                                 **({"note": meta["note"]} if "note" in meta else {})})
 
         if "original" in formats_:
             out("original", row["record_name"]).write_bytes(raw_bytes)

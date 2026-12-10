@@ -42,6 +42,7 @@ def _lbl(key: str) -> str:
         "Auto": QCoreApplication.translate("Report", "automatic analysis (hint)"),
         "Device": QCoreApplication.translate("Report", "Device"),
         "HR": QCoreApplication.translate("Report", "HR"),
+        "Note": QCoreApplication.translate("Report", "Note"),
         "Person": QCoreApplication.translate("Report", "Person"),
         "Signal": QCoreApplication.translate("Report", "Signal"),
         "device local time": QCoreApplication.translate("Report", "device local time"),
@@ -57,6 +58,7 @@ class _Rec:
     device: dict
     person: str
     analyses: list = field(default_factory=list)  # AnalysisResult, Reihenfolge der Registry
+    note: object = None  # Notiz des Nutzers (archive.store.Note) oder None
 
     @property
     def beats(self):
@@ -200,7 +202,8 @@ def _record_header(doc: _Doc, y: float, r: _Rec, spec: FilterSpec, title: str) -
         [(QCoreApplication.translate("Report", "Recorded"), f"{_fmt_dt(r.row['recorded_at_local'])} ({_lbl('device local time')})"),
          (QCoreApplication.translate("Report", "Duration"), f"{e.duration_s:.1f} s"),
          (QCoreApplication.translate("Report", "Person"), f"{r.person} ({_lbl('device user')}: {slot})"),
-         (QCoreApplication.translate("Report", "Lead"), _lead(e))],
+         (QCoreApplication.translate("Report", "Lead"), _lead(e))]
+        + ([(QCoreApplication.translate("Report", "Note / symptoms"), texts.note_text(r.note))] if r.note else []),
         [(QCoreApplication.translate("Report", "Device measurements"), _measurements(e)),
          (QCoreApplication.translate("Report", "Device finding (automatic, not a diagnosis)"), _finding(e))]
         + ([(QCoreApplication.translate("Report", "Notes"), "; ".join(texts.warning_text(w) for w in e.plausibility_warnings()))]
@@ -316,6 +319,8 @@ def _compact(doc: _Doc, recs: list[_Rec], spec: FilterSpec, first: bool) -> None
                 + (f"{_lbl('HR')} {e.hr}/min · " if not e.diagnosis.poor_signal else "") + _finding(e))
         if r.analyses:
             head += f" · {_lbl('Auto')}: {texts.hints_summary(r.analyses[0])}"
+        if r.note:
+            head += f" · {_lbl('Note')}: {texts.note_text(r.note)}"
         y += doc.text(M_L, y, CONTENT_W, head, 8.5, bold=True) + 0.5
         doc.strips(M_L, y, r.mv, e.sample_rate_hz, 0, fs_rows, r.beats)
         y += doc.row_h * fs_rows + 3
@@ -392,7 +397,7 @@ def create_report(
         analyses = sorted(found.values(), key=lambda a: order.index(a.engine) if a.engine in order else len(order))
         recs.append(_Rec(dict(row), e, apply(e.millivolts, e.sample_rate_hz, spec), devices[row["device_id"]],
                          persons.get(row["person_id"], QCoreApplication.translate("Report", "(not assigned)")),
-                         analyses))
+                         analyses, archive.note(row["record_uuid"]) or None))
     titles = {"detailed": QCoreApplication.translate("Report", "ECG report"), "compact": QCoreApplication.translate("Report", "ECG overview"), "trend": QCoreApplication.translate("Report", "ECG measurements over time")}
     doc = _Doc(path, f"{titles[variant]} – {APP_NAME}")
     doc.scale = scale or paper.DEFAULT_SCALE

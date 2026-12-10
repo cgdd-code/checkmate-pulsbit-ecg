@@ -248,3 +248,29 @@ def test_views_median_rhythm_overview(window):
     assert window.scroll.verticalScrollBar().value() > 0
     t0, t1 = window.overview._window
     assert t1 > t0 and t1 >= 250
+
+
+def test_note_dialog_list_and_report(window, tmp_path, monkeypatch):
+    from checkmate_pulsbit_ecg.gui import dialogs
+    from checkmate_pulsbit_ecg.gui.report import create_report
+
+    window.table.selectRow(0)
+    uid = window.model.rows[0]["record_uuid"]
+
+    def fake_exec(self):
+        self.boxes["palpitations"].setChecked(True)
+        self.text.setPlainText("beim Treppensteigen")
+        return True
+
+    monkeypatch.setattr(dialogs.NoteDialog, "exec", fake_exec)
+    window.edit_note()
+    assert window.archive.note(uid).tags == ("palpitations",)
+    col = window.model.COLUMNS.index("note")
+    i = next(i for i, r in enumerate(window.model.rows) if r["record_uuid"] == uid)
+    assert "beim Treppensteigen" in window.model.data(window.model.index(i, col))
+    from PySide6.QtPdf import QPdfDocument
+
+    pdf = create_report(window.archive, [uid], tmp_path / "n.pdf", "detailed")
+    d = QPdfDocument()
+    d.load(str(pdf))
+    assert "Treppensteigen" in d.getAllText(0).text()

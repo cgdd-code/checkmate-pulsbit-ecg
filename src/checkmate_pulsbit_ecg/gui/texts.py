@@ -147,3 +147,29 @@ def hints_summary(result) -> str:
             t += f" ({h.detail['count']})"
         out.append(t)
     return "; ".join(out)
+
+
+# ---------------------------------------------------------------- Notizen (Symptome, Situation)
+
+
+def note_tag_text(key: str) -> str:
+    return {
+        "palpitations": QCoreApplication.translate("Texts", "palpitations / skipped beats"),
+        "racing_heart": QCoreApplication.translate("Texts", "racing heart"),
+        "dizziness": QCoreApplication.translate("Texts", "dizziness"),
+        "chest_pain": QCoreApplication.translate("Texts", "chest pain / pressure"),
+        "shortness_of_breath": QCoreApplication.translate("Texts", "shortness of breath"),
+        "at_rest": QCoreApplication.translate("Texts", "at rest"),
+        "after_exercise": QCoreApplication.translate("Texts", "after exercise"),
+        "after_medication": QCoreApplication.translate("Texts", "after medication"),
+        "routine_check": QCoreApplication.translate("Texts", "routine check"),
+    }.get(key, key)
+
+
+def note_text(note) -> str:
+    """Schlagworte und Text einer Notiz in einer Zeile."""
+    parts = [", ".join(note_tag_text(t) for t in note.tags)] if note.tags else []
+    if note.text:
+        parts.append(note.text)
+    return " – ".join(parts)
+

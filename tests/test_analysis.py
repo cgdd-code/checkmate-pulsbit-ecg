@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from checkmate_pulsbit_ecg.analysis import AnalysisInput, AnalysisResult
+from checkmate_pulsbit_ecg.analysis.base import Hint, Quality
 from checkmate_pulsbit_ecg.analysis import registry
 from checkmate_pulsbit_ecg.analysis.builtin import BasicEngine
 from checkmate_pulsbit_ecg.archive import Archive
@@ -101,7 +102,7 @@ def test_archive_stores_analysis_next_to_raw_data(tmp_path):
     a.close()
 
 
-def test_migration_v1_to_v2_keeps_data_and_backs_up(tmp_path):
+def test_migration_v1_to_current_keeps_data_and_backs_up(tmp_path):
     a, uuid = _archive_with_one(tmp_path)
     a.close()
     db = sqlite3.connect(tmp_path / "archiv.sqlite")
@@ -110,7 +111,7 @@ def test_migration_v1_to_v2_keeps_data_and_backs_up(tmp_path):
     db.commit()
     db.close()
     b = Archive(tmp_path)
-    assert b.setting("schema_version") == str(SCHEMA_VERSION) == "2"
+    assert b.setting("schema_version") == str(SCHEMA_VERSION) == "3"
     assert [r["record_uuid"] for r in b.recordings()] == [uuid]
     assert b.analyses(uuid) == []
     backups = list((tmp_path / "backups").glob("archiv-*.sqlite"))
@@ -127,3 +128,41 @@ def test_newer_schema_is_refused_untouched(tmp_path):
     with pytest.raises(RuntimeError):
         Archive(tmp_path)
     assert not (tmp_path / "backups").exists() or not list((tmp_path / "backups").glob("*"))
+
+
+def test_migration_v2_to_v3_adds_notes(tmp_path):
+    a, uuid = _archive_with_one(tmp_path)
+    a.close()
+    db = sqlite3.connect(tmp_path / "archiv.sqlite")
+    db.execute("DROP TABLE recording_note")
+    db.execute("UPDATE meta SET value = '2' WHERE key = 'schema_version'")
+    db.commit()
+    db.close()
+    b = Archive(tmp_path)
+    assert b.setting("schema_version") == "3"
+    assert not b.note(uuid)
+    b.set_note(uuid, "  nach dem Treppensteigen ", ["after_exercise", "palpitations"])
+    n = b.note(uuid)
+    assert n.text == "nach dem Treppensteigen" and n.tags == ("palpitations", "after_exercise")
+    assert b.notes() == {uuid: n}
+    with pytest.raises(ValueError):
+        b.set_note(uuid, "x", ["unknown_tag"])
+    with pytest.raises(KeyError):
+        b.set_note("no-such-uuid", "x")
+    b.set_note(uuid, "", [])
+    assert b.notes() == {}
+    b.close()
+
+
+def test_hint_codes_from_latest_result(tmp_path):
+    a, uuid = _archive_with_one(tmp_path)
+    assert a.hint_codes() == {}
+    a.save_analysis(uuid, _result("x", hints=[Hint("premature_beats")], created="2026-01-01T00:00:00"))
+    a.save_analysis(uuid, _result("x", version="2", hints=[Hint("tachycardia")], created="2026-01-02T00:00:00"))
+    a.save_analysis(uuid, _result("y", hints=[Hint("bradycardia")], created="2026-01-01T00:00:00"))
+    assert a.hint_codes() == {uuid: {"tachycardia", "bradycardia"}}
+    a.close()
+
+
+def _result(engine, version="1", hints=(), created="2026-01-01T00:00:00"):
+    return AnalysisResult(engine, engine, version, {}, Quality(True), hints=list(hints), created_at=created)

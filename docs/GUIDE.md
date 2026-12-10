@@ -22,10 +22,10 @@ The main window has four areas:
 
 | Area | Purpose |
 |---|---|
-| **Toolbar** (top) | read the device, report, export, analysis, large ECG view, persons, settings, help, about |
+| **Toolbar** (top) | read the device, report, export, analysis, trend, large ECG view, persons, settings, help, about |
 | **Selection** (left) | filter by person and period; **calendar** to pick single days |
 | **List** (right) | the recordings that match the selection, newest last; device values and device finding |
-| **ECG area** (bottom) | filter bar, details of the selected recording, automatic analysis, ECG on millimetre paper |
+| **ECG area** (bottom) | filter and paper settings, details, automatic analysis; tabs ECG / median beat / rhythm |
 
 The divider between list and ECG area can be dragged. All data are kept in a local archive on your computer; nothing is
 sent anywhere.
@@ -114,11 +114,15 @@ After reading, new recordings are analysed automatically (can be switched off un
 ![Calendar with selected days](images/en/calendar.png)
 
 - **Person** and **Period** narrow the list.
+- **Only:** shows only recordings with a device finding that is not regular, with an analysis hint (any, irregular
+  rhythm/atrial fibrillation, premature beats, slow or fast heart rate), with a note or a particular symptom.
+  **HR** limits the device heart rate to a range. Together with **Report → All recordings in the list** this gives e.g.
+  “all abnormal recordings of the last three months” for the doctor.
 - **Calendar:** days with recordings are tinted red and bold. Click days to select them – selected days get a
   **green check mark** and frame, and the list shows only these days. Click again to deselect; **Clear day selection**
   removes all. Hovering a day shows the number of recordings. Today has a thin blue outline.
-- The list shows date/time, duration, person, device user, heart rate, lead, electrodes and the **device finding**
-  (abnormal findings in red), oldest first.
+- The list shows date/time, duration, person, device user, heart rate, lead, electrodes, your **note** and the
+  **device finding** (abnormal findings in red), oldest first.
 
 ### Large ECG view and stepping through recordings
 
@@ -129,11 +133,56 @@ After reading, new recordings are analysed automatically (can be switched off un
 - **◀ / ▶** at the left of the filter bar (Alt+← / Alt+→) step to the previous/next recording of the list – also in
   the large view.
 
-### ECG paper
+### ECG paper and caliper
 
-- The ECG is drawn on millimetre paper: 25 mm/s, 10 mm/mV, one row = 10 s, with calibration pulse (10 mm = 1 mV).
+- The ECG is drawn on millimetre paper with a calibration pulse. **Paper:** 25 or 50 mm/s (one row = 10 or 5 s) and
+  5, 10 or 20 mm/mV; **Invert** turns the curve upside down (e.g. if the electrodes were swapped). The setting is
+  remembered and also used for PDF reports.
+- **Caliper:** drag on the ECG with the mouse. The line shows the time (ms) and the resulting rate (/min) – e.g. from
+  one R peak to the next – and the voltage difference (mV). A click or Esc removes it.
+- Above the paper, the **overview strip** shows the whole recording; the blue frame is the visible part, a click jumps
+  there (useful for 5-minute recordings).
 - **Fit to window width** (default) uses the full width; switch it off to use the **Zoom** slider (100 % ≈ real size).
 - **Mark R peaks** shows the beats found by the automatic analysis as small triangles.
+
+### Median beat and rhythm
+
+The tabs below the details switch between **ECG**, **Median beat** and **Rhythm**. Both plots use the R peaks of the
+automatic analysis; without an analysis they stay empty.
+
+![Median beat](images/en/median.png)
+
+- **Median beat:** all beats aligned at the R peak, on top of each other (grey); the median of the normal beats in
+  black, premature beats orange. P wave, QRS, ST segment and T wave are much easier to see than in a single noisy beat.
+  Grid: 1 small box = 40 ms × 0.1 mV.
+
+![Rhythm plots](images/en/rhythm.png)
+
+- **Tachogram:** heart rate of every single beat over time – shows pauses, premature beats and changes.
+- **Poincaré plot:** each RR interval against the next. A regular rhythm forms a tight cluster on the diagonal; an
+  irregular rhythm (as with atrial fibrillation) a wide cloud; premature beats separate islands (orange). SD1/SD2
+  measure the short- and long-term spread.
+- **RR intervals:** distribution of the beat intervals.
+
+### Notes and symptoms
+
+**Note …** (right of the paper settings, Ctrl+N, or right-click in the list) records symptoms and situation –
+palpitations, racing heart, dizziness, chest pain, shortness of breath, at rest, after exercise, after medication,
+routine check – plus free text. Notes appear in the list, the details, PDF reports and exports, and can be used in the
+**Only:** filter. Telling the doctor what you felt during a recording is often as important as the curve itself.
+
+### Trend and comparison
+
+![Trend](images/en/trend.png)
+
+- **Trend …** (toolbar, Ctrl+T) shows the recordings of the current list over time: heart rate, QTc, QRS and ST
+  (device values) and RMSSD (analysis). Red points have an analysis hint or a device finding that is not regular,
+  rings mark notes/symptoms. A click on a point shows that recording in the main window. Choose a person first to see
+  one person’s course.
+- **Compare …** (select two recordings, right-click) shows both curves one below the other on the same paper, each
+  with its own caliper, and their median beats on top of each other – e.g. today against last month.
+
+![Comparison of two recordings](images/en/compare.png)
 
 ### Filters
 
@@ -186,7 +235,9 @@ a reason to show the recording to a doctor, not a result.
 - **Detailed:** header with times, person, device, lead, device measurements and finding, automatic analysis, then the
   complete curve (30 s = 1 page, 5 min = 5 pages).
 - **Compact:** one line and the first 10 s per recording – good for many recordings.
-- **Trend:** table of the device measurements over time; can also be appended to the other variants.
+- **Trend:** charts and a table of the measurements over time; can also be appended to the other variants.
+- Option for the detailed report: an extra page per recording with **median beat and rhythm plots**.
+- Paper speed, gain and “invert” follow the setting in the main window; notes are printed in the header.
 
 Stored analysis results and R-peak marks are included; can be switched off. Print at **100 % / actual size** – then
 25 mm = 1 s and the calibration pulse is 10 mm = 1 mV.
@@ -223,6 +274,9 @@ On macOS use Cmd instead of Ctrl.
 |---|---|
 | F1 | help |
 | Ctrl+L | large ECG view on/off |
+| Ctrl+T | trend |
+| Ctrl+N | note for the selected recording |
+| Esc | remove caliper |
 | Alt+← / Alt+→ | previous / next recording |
 | Ctrl+P | report (PDF) |
 | Ctrl+E | export |

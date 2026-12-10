@@ -292,7 +292,13 @@ class MainWindow(QMainWindow):
         bl.addWidget(self.views, 1)
         # oben: Auswahl/Kalender links neben der Liste (gleiche Höhe); unten: EKG über die ganze Breite
         upper = self.upper = QSplitter(Qt.Horizontal)
-        upper.addWidget(left)
+        left_scroll = QScrollArea()  # Auswahl darf scrollen, damit das Fenster auch auf kleinen Bildschirmen passt
+        left_scroll.setWidget(left)
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setFrameShape(QScrollArea.NoFrame)
+        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        left_scroll.setMinimumWidth(left.sizeHint().width() + 16)
+        upper.addWidget(left_scroll)
         upper.addWidget(top)
         upper.setStretchFactor(0, 0)
         upper.setStretchFactor(1, 1)
@@ -523,7 +529,8 @@ class MainWindow(QMainWindow):
         ]
         note = self.archive.note(r["record_uuid"])
         if note:
-            parts.append(f"{self.tr('Note')}: <i>{html.escape(texts.note_text(note))}</i>")
+            t_note = self.tr("Note")
+            parts.append(f"{t_note}: <i>{html.escape(texts.note_text(note))}</i>")
         if warn:
             parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")
         self.info.setText("<br>".join(p for p in parts if p))

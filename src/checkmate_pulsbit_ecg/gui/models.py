@@ -12,7 +12,7 @@ from . import texts
 
 
 class RecordingModel(QAbstractTableModel):
-    COLUMNS = ("time", "duration", "person", "slot", "hr", "lead", "electrodes", "diagnosis", "note")
+    COLUMNS = ("time", "duration", "person", "slot", "hr", "lead", "electrodes", "note", "diagnosis")
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -29,8 +29,8 @@ class RecordingModel(QAbstractTableModel):
             QCoreApplication.translate("RecordingModel", "HR"),
             QCoreApplication.translate("RecordingModel", "Lead"),
             QCoreApplication.translate("RecordingModel", "Electrodes"),
-            QCoreApplication.translate("RecordingModel", "Device finding"),
             QCoreApplication.translate("RecordingModel", "Note"),
+            QCoreApplication.translate("RecordingModel", "Device finding"),
         ]
 
     def set_rows(self, rows, persons: dict[int, str], notes: dict | None = None) -> None:

@@ -4,6 +4,26 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.8.0] – 2026-12-10
+
+### Added
+- **Paper settings:** 25/50 mm/s, 5/10/20 mm/mV and “invert” (screen and PDF report, remembered).
+- **Caliper:** drag on the ECG to measure time (ms, resulting rate /min) and voltage (mV); Esc or a click removes it.
+- **Overview strip** of the whole recording above the paper; a click jumps there.
+- Tabs **Median beat** (all beats aligned at the R peak, median of the normal beats, premature beats orange) and
+  **Rhythm** (tachogram, Poincaré plot with SD1/SD2, RR histogram); optional PDF page “Median beat and rhythm”.
+- **Notes and symptoms** per recording (fixed symptom tags plus free text): list column, details, PDF reports, JSON
+  export and manifest. Archive schema 3 (table `recording_note`; migration after the automatic backup).
+- Filter **Only:** device finding not regular, analysis hints (any, AF, premature beats, slow, fast), note, symptom;
+  heart-rate range.
+- **Trend …** (Ctrl+T): heart rate, QTc, QRS, ST and RMSSD of the list over time, abnormal recordings red, symptoms
+  ringed, click selects the recording; trend charts also in the PDF trend report.
+- **Compare …** two recordings: curves one below the other on the same paper and median beats on top of each other.
+
+### Changed
+- The selection panel scrolls if the window is small; the note column sits before the device finding.
+- `analysis/rr.py`: premature-beat rule moved to `premature_indices()` (same results, engine versions unchanged).
+
 ## [0.7.0] – 2026-12-10
 
 ### Added

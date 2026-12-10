@@ -22,10 +22,10 @@ Das Hauptfenster hat vier Bereiche:
 
 | Bereich | Zweck |
 |---|---|
-| **Werkzeugleiste** (oben) | Gerät auslesen, Bericht, Export, Analyse, große EKG-Ansicht, Personen, Einstellungen, Hilfe, Über |
+| **Werkzeugleiste** (oben) | Gerät auslesen, Bericht, Export, Analyse, Verlauf, große EKG-Ansicht, Personen, Einstellungen, Hilfe, Über |
 | **Auswahl** (links) | nach Person und Zeitraum filtern; **Kalender** zum Auswählen einzelner Tage |
 | **Liste** (rechts) | die Aufnahmen zur Auswahl, älteste zuerst; Messwerte und Befund des Geräts |
-| **EKG-Bereich** (unten) | Filterleiste, Angaben zur gewählten Aufnahme, automatische Analyse, EKG auf Millimeterpapier |
+| **EKG-Bereich** (unten) | Filter- und Papier-Einstellungen, Angaben, automatische Analyse; Reiter EKG / Mittelwertschlag / Rhythmus |
 
 Die Trennlinie zwischen Liste und EKG-Bereich lässt sich verschieben. Alle Daten liegen in einem lokalen Archiv auf
 Ihrem Rechner; nichts wird irgendwohin gesendet.
@@ -116,12 +116,16 @@ Nach dem Auslesen werden neue Aufnahmen automatisch analysiert (abschaltbar unte
 ![Kalender mit gewählten Tagen](images/de/calendar.png)
 
 - **Person** und **Zeitraum** schränken die Liste ein.
+- **Nur:** zeigt nur Aufnahmen mit nicht regelmäßigem Gerätebefund, mit Analyse-Hinweis (beliebig, unregelmäßiger
+  Rhythmus/Vorhofflimmern, Extrasystolen, langsame oder schnelle Herzfrequenz), mit Notiz oder einem bestimmten
+  Symptom. **HF** begrenzt die Herzfrequenz des Geräts auf einen Bereich. Zusammen mit **Bericht → Alle Aufnahmen der
+  Liste** ergibt das z. B. „alle auffälligen Aufnahmen der letzten drei Monate“ für die Ärztin oder den Arzt.
 - **Kalender:** Tage mit Aufnahmen sind rot hinterlegt und fett. Tage anklicken, um sie auszuwählen – gewählte Tage
   bekommen einen **grünen Haken** und Rahmen, die Liste zeigt nur noch diese Tage. Erneutes Klicken hebt die Wahl auf;
   **Tagesauswahl aufheben** entfernt alle. Beim Darüberfahren erscheint die Zahl der Aufnahmen. Heute ist dünn blau
   umrandet.
-- Die Liste zeigt Datum/Uhrzeit, Dauer, Person, Gerätebenutzer, Herzfrequenz, Ableitung, Elektroden und den
-  **Gerätebefund** (Auffälligkeiten in Rot), älteste zuerst.
+- Die Liste zeigt Datum/Uhrzeit, Dauer, Person, Gerätebenutzer, Herzfrequenz, Ableitung, Elektroden, Ihre **Notiz**
+  und den **Gerätebefund** (Auffälligkeiten in Rot), älteste zuerst.
 
 ### Große EKG-Ansicht und Blättern
 
@@ -132,12 +136,58 @@ Nach dem Auslesen werden neue Aufnahmen automatisch analysiert (abschaltbar unte
 - **◀ / ▶** links in der Filterleiste (Alt+← / Alt+→) blättern zur vorherigen/nächsten Aufnahme der Liste – auch in
   der großen Ansicht.
 
-### EKG-Papier
+### EKG-Papier und Messzirkel
 
-- Das EKG erscheint auf Millimeterpapier: 25 mm/s, 10 mm/mV, eine Zeile = 10 s, mit Eichzacke (10 mm = 1 mV).
+- Das EKG erscheint auf Millimeterpapier mit Eichzacke. **Papier:** 25 oder 50 mm/s (eine Zeile = 10 bzw. 5 s) und
+  5, 10 oder 20 mm/mV; **Umdrehen** stellt die Kurve auf den Kopf (z. B. bei vertauschten Elektroden). Die Einstellung
+  bleibt erhalten und gilt auch für PDF-Berichte.
+- **Messzirkel:** mit der Maus auf dem EKG ziehen. Die Linie zeigt die Zeit (ms) und die daraus folgende Frequenz
+  (/min) – z. B. von einer R-Zacke zur nächsten – sowie den Spannungsunterschied (mV). Klick oder Esc entfernt ihn.
+- Über dem Papier zeigt die **Übersichtszeile** die ganze Aufnahme; der blaue Rahmen ist der sichtbare Teil, ein
+  Klick springt dorthin (praktisch bei 5-Minuten-Aufnahmen).
 - **An Fensterbreite anpassen** (Standard) nutzt die volle Breite; ausgeschaltet gilt der **Zoom**-Regler
   (100 % ≈ Echtgröße).
 - **R-Zacken markieren** zeigt die von der automatischen Analyse gefundenen Schläge als kleine Dreiecke.
+
+### Mittelwertschlag und Rhythmus
+
+Die Reiter unter den Angaben schalten zwischen **EKG**, **Mittelwertschlag** und **Rhythmus** um. Beide Grafiken
+nutzen die R-Zacken der automatischen Analyse; ohne Analyse bleiben sie leer.
+
+![Mittelwertschlag](images/de/median.png)
+
+- **Mittelwertschlag:** alle Schläge an der R-Zacke ausgerichtet und übereinandergelegt (grau), der Median der
+  normalen Schläge schwarz, Extrasystolen orange. P-Welle, QRS, ST-Strecke und T-Welle sind so viel besser zu sehen
+  als im einzelnen, verrauschten Schlag. Raster: 1 kleines Kästchen = 40 ms × 0,1 mV.
+
+![Rhythmus-Grafiken](images/de/rhythm.png)
+
+- **Tachogramm:** Herzfrequenz jedes einzelnen Schlags über die Zeit – zeigt Pausen, Extrasystolen und Wechsel.
+- **Poincaré-Diagramm:** jeder RR-Abstand gegen den nächsten. Ein regelmäßiger Rhythmus bildet eine enge Wolke auf der
+  Diagonale, ein unregelmäßiger (wie bei Vorhofflimmern) eine breite Wolke, Extrasystolen getrennte Inseln (orange).
+  SD1/SD2 messen die kurz- und langfristige Streuung.
+- **RR-Abstände:** Verteilung der Schlagabstände.
+
+### Notizen und Symptome
+
+**Notiz …** (rechts neben den Papier-Einstellungen, Strg+N, oder Rechtsklick in der Liste) hält Symptome und
+Situation fest – Herzstolpern, Herzrasen, Schwindel, Brustschmerz, Atemnot, in Ruhe, nach Belastung, nach Medikament,
+Routinekontrolle – und freien Text. Notizen erscheinen in der Liste, bei den Angaben, in PDF-Berichten und Exporten und
+lassen sich im Filter **Nur:** nutzen. Was Sie während einer Aufnahme gespürt haben, ist für die Ärztin oder den Arzt
+oft so wichtig wie die Kurve selbst.
+
+### Verlauf und Vergleich
+
+![Verlauf](images/de/trend.png)
+
+- **Verlauf …** (Werkzeugleiste, Strg+T) zeigt die Aufnahmen der aktuellen Liste über die Zeit: Herzfrequenz, QTc,
+  QRS und ST (Gerätewerte) sowie RMSSD (Analyse). Rote Punkte haben einen Analyse-Hinweis oder einen nicht
+  regelmäßigen Gerätebefund, Ringe kennzeichnen Notizen/Symptome. Ein Klick auf einen Punkt zeigt die Aufnahme im
+  Hauptfenster. Für den Verlauf einer Person zuerst die Person wählen.
+- **Vergleichen …** (zwei Aufnahmen markieren, Rechtsklick) zeigt beide Kurven untereinander auf gleichem Papier, jede
+  mit eigenem Messzirkel, und darunter ihre Mittelwertschläge übereinander – z. B. heute gegen letzten Monat.
+
+![Vergleich zweier Aufnahmen](images/de/compare.png)
 
 ### Filter
 
@@ -191,7 +241,9 @@ Ergebnis.
 - **Ausführlich:** Kopf mit Zeiten, Person, Gerät, Ableitung, Messwerten und Befund des Geräts, automatischer Analyse,
   dann die vollständige Kurve (30 s = 1 Seite, 5 min = 5 Seiten).
 - **Kompakt:** eine Zeile und die ersten 10 s je Aufnahme – gut für viele Aufnahmen.
-- **Verlauf:** Tabelle der Messwerte des Geräts über die Zeit; lässt sich auch an die anderen Varianten anhängen.
+- **Verlauf:** Diagramme und Tabelle der Messwerte über die Zeit; lässt sich auch an die anderen Varianten anhängen.
+- Option beim ausführlichen Bericht: je Aufnahme eine zusätzliche Seite mit **Mittelwertschlag und Rhythmus-Grafiken**.
+- Papiervorschub, Verstärkung und „Umdrehen“ folgen der Einstellung im Hauptfenster; Notizen stehen im Kopf.
 
 Gespeicherte Analyse-Ergebnisse und R-Zacken-Markierungen kommen mit in den Bericht; abschaltbar. Mit **100 % /
 tatsächlicher Größe** drucken – dann gilt 25 mm = 1 s und die Eichzacke ist 10 mm = 1 mV.
@@ -229,6 +281,9 @@ Unter macOS Cmd statt Strg.
 |---|---|
 | F1 | Hilfe |
 | Strg+L | große EKG-Ansicht ein/aus |
+| Strg+T | Verlauf |
+| Strg+N | Notiz zur gewählten Aufnahme |
+| Esc | Messzirkel entfernen |
 | Alt+← / Alt+→ | vorherige / nächste Aufnahme |
 | Strg+P | Bericht (PDF) |
 | Strg+E | Export |

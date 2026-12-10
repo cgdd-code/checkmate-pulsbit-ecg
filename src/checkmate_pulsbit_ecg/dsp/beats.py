@@ -42,7 +42,8 @@ def beat_matrix(mv, fs: float, beats, pre_s: float = 0.25, post_s: float = 0.45,
                 params: RhythmParams | None = None) -> BeatSet:
     """Schneidet je Schlag ein Fenster [R − pre, R + post] aus; Schläge am Rand fallen weg.
 
-    Grundlinie je Schlag: Median der 40 ms vor dem Fensterbeginn + 40 ms (vor der P-Welle bzw. PR-Strecke).
+    Grundlinie je Schlag: Median der PR-Strecke 90 … 50 ms vor der R-Zacke (zwischen P-Welle und QRS), damit auch
+    vorzeitige Schläge, deren Fenster in der vorigen T-Welle beginnt, richtig liegen.
     """
     mv = np.asarray(mv, dtype=float)
     b = np.asarray(beats, dtype=int)
@@ -50,12 +51,12 @@ def beat_matrix(mv, fs: float, beats, pre_s: float = 0.25, post_s: float = 0.45,
     t_ms = np.arange(-pre, post + 1) / fs * 1000.0
     prem_all = premature_mask(b, fs, params) if len(b) else np.zeros(0, dtype=bool)
     rows, prem = [], []
-    n_base = max(1, int(round(0.04 * fs)))
+    b0, b1 = pre - int(round(0.09 * fs)), pre - int(round(0.05 * fs))
     for i, r in enumerate(b):
         if r - pre < 0 or r + post >= len(mv):
             continue
         seg = mv[r - pre: r + post + 1]
-        rows.append(seg - float(np.median(seg[:n_base])))
+        rows.append(seg - float(np.median(seg[max(0, b0): max(b0 + 1, b1)])))
         prem.append(bool(prem_all[i]))
     beats_m = np.array(rows) if rows else np.zeros((0, len(t_ms)))
     prem_a = np.array(prem, dtype=bool)

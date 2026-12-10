@@ -57,13 +57,12 @@ def trend_data(archive: Archive, rows) -> TrendData:
         d.n_device_abnormal += not diag.regular
         d.n_hint += has_hint
         d.n_note += bool(notes.get(uid))
-    t = QCoreApplication.translate
     d.series = [
-        (t("Trend", "Heart rate (device)"), "/min", hr),
-        (t("Trend", "QTc (device)"), "ms", qtc),
-        (t("Trend", "QRS (device)"), "ms", qrs),
-        (t("Trend", "ST (device)"), "mV", st),
-        (t("Trend", "RMSSD (analysis)"), "ms", rmssd),
+        (QCoreApplication.translate("Trend", "Heart rate (device)"), "/min", hr),
+        (QCoreApplication.translate("Trend", "QTc (device)"), "ms", qtc),
+        (QCoreApplication.translate("Trend", "QRS (device)"), "ms", qrs),
+        (QCoreApplication.translate("Trend", "ST (device)"), "mV", st),
+        (QCoreApplication.translate("Trend", "RMSSD (analysis)"), "ms", rmssd),
     ]
     return d
 
@@ -134,8 +133,8 @@ class TrendDialog(QDialog):
     def update_from_list(self) -> None:
         m = self.main
         self.data = trend_data(m.archive, m.model.rows)
-        self.title.setText(f"<b>{self.tr('Person')}: {m.person.currentText()}</b> · "
-                           f"{self.tr('Only:')} {m.only.currentText()}")
+        t_person, t_only = self.tr("Person:"), self.tr("Only:")
+        self.title.setText(f"<b>{t_person} {m.person.currentText()}</b> · {t_only} {m.only.currentText()}")
         self.summary.setText(summary_text(self.data))
         self._selected = None
         self.canvas.update()

@@ -51,9 +51,16 @@ eigene Software schreiben möchten.
   falsch zugeordnete umhängen; jede Änderung wird mit Zeit und Begründung protokolliert.
 
 **Ansehen**
-- Liste mit Messwerten und Befund des Geräts; Filter nach Person, Zeitraum oder Kalendertagen (gewählte Tage mit Haken).
-- EKG auf Millimeterpapier (25 mm/s, 10 mm/mV, Eichzacke), an die Fensterbreite angepasst oder in Echtgröße.
+- Liste mit Messwerten, Befund des Geräts und Ihrer Notiz; Filter nach Person, Zeitraum, Kalendertagen (gewählte Tage
+  mit Haken), Auffälligkeit (Gerätebefund, Analyse-Hinweis, Symptom) und Herzfrequenz-Bereich.
+- EKG auf Millimeterpapier mit Eichzacke: 25/50 mm/s, 5/10/20 mm/mV, umdrehbar; an die Fensterbreite angepasst oder in
+  Echtgröße.
+- **Messzirkel** zum Nachmessen von Abständen (ms, /min) und Spannungen (mV) direkt auf dem Papier; Übersichtszeile der
+  ganzen Aufnahme.
+- **Mittelwertschlag** (alle Schläge übereinander, Extrasystolen markiert) und **Rhythmus-Grafiken** (Tachogramm,
+  Poincaré-Diagramm, RR-Histogramm).
 - **Große EKG-Ansicht**, die alles andere ausblendet, und ◀/▶ zum Blättern durch die Aufnahmen.
+- **Vergleich** zweier Aufnahmen: Kurven untereinander und Mittelwertschläge übereinander.
 - Umschaltbare nullphasige Filter: Profile Roh/Monitor/Diagnostisch oder eigene Kombination (Hochpass,
   Median-Grundlinie, Tiefpass, 50/60-Hz-Netzfilter, Glättung). Die Originaldaten ändern sich nie.
 
@@ -66,8 +73,13 @@ eigene Software schreiben möchten.
 - Ergebnisse mit Engine-Name und -Version gespeichert; R-Zacken auf dem Papier, in Berichten und Exporten markiert.
 - Validiert gegen die öffentlichen PhysioNet-Datenbanken: [docs/validation.md](docs/validation.md).
 
+**Notizen und Verlauf**
+- **Notizen und Symptome** je Aufnahme (Herzstolpern, Schwindel, nach Belastung, …) – in Liste, Berichten und Exporten.
+- **Verlauf** je Person: Herzfrequenz, QTc, QRS, ST und RMSSD über Wochen und Monate; Auffälliges rot markiert.
+
 **Berichte und Export**
-- PDF-Arztberichte: ausführlich, kompakt, Verlaufstabelle – A4 quer, im Originalmaßstab, mit Analyse.
+- PDF-Arztberichte: ausführlich (wahlweise mit Seite für Mittelwertschlag und Rhythmus), kompakt, Verlauf mit
+  Diagrammen – A4 quer, im Originalmaßstab, mit Analyse und Notizen.
 - Exporte: Original-Gerätedateien, CSV, JSON, EDF+, WFDB – eine Aufnahme, eine Auswahl, die Liste oder alles.
 
 **Außerdem**
@@ -75,9 +87,13 @@ eigene Software schreiben möchten.
 - Eingebaute Hilfe (F1) – die [Anleitung](docs/ANLEITUNG.md) mit Bildern.
 - Kommandozeile für Skripte (`read`, `list`, `export`, `report`, `analyze`).
 
-| Große EKG-Ansicht | PDF-Bericht | Analyse |
+| Große EKG-Ansicht mit Messzirkel | Mittelwertschlag | Rhythmus-Grafiken |
 |---|---|---|
-| ![Große EKG-Ansicht](docs/images/de/large.png) | ![PDF-Bericht](docs/images/de/report.png) | ![Analyse-Dialog](docs/images/de/analysis.png) |
+| ![Große EKG-Ansicht mit Messzirkel](docs/images/de/large.png) | ![Mittelwertschlag](docs/images/de/median.png) | ![Rhythmus-Grafiken](docs/images/de/rhythm.png) |
+
+| Verlauf | Vergleich | PDF-Bericht |
+|---|---|---|
+| ![Verlauf](docs/images/de/trend.png) | ![Vergleich](docs/images/de/compare.png) | ![PDF-Bericht](docs/images/de/report.png) |
 
 Die Bilder zeigen künstliche Daten und erfundene Personen.
 

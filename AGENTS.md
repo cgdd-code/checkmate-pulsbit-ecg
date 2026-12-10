@@ -32,11 +32,11 @@ Optional test against real device files kept outside the repo:
 | `protocol/` (package) | CRC-8, USB AC frames, BLE AA/55 frames + reassembly |
 | `device/formats.py` | parsers: `1dlc.dat`, `usr.dat`, waveform file (44-byte header), measureMode, result bits, plausibility |
 | `device/link.py`, `device/session.py` | `UsbLink`/`BleLink` with one async interface; one download session |
-| `archive/store.py` | SQLite schema, blob store (SHA-256), persons, assignment history, backups |
-| `dsp/filters.py` | switchable zero-phase filters, profiles |
+| `archive/store.py` | SQLite schema (v3), blob store (SHA-256), persons, assignment history, notes/symptoms, backups |
+| `dsp/filters.py`, `dsp/beats.py` | switchable zero-phase filters, profiles; beat windows, median beat, RR series |
 | `analysis/` | analysis plugin interface (`base.py`), engines `builtin.py` (own, scipy) and `neurokit.py` (optional), shared rhythm rules `rr.py`, `registry.py` |
 | `export/` | exporter + own EDF+ and WFDB writers |
-| `gui/` | Qt UI; `paper.py` draws ECG paper in mm for screen **and** PDF (`report.py`) |
+| `gui/` | Qt UI; `paper.py` (ECG paper, `Scale`, caliper mapping) and `plots.py` (median beat, rhythm, trend) draw in mm for screen **and** PDF (`report.py`); `trend.py`, `compare.py`, `help.py` |
 | `i18n/` | Qt `.ts` (source) and `.qm` (compiled) translations |
 
 ## Rules

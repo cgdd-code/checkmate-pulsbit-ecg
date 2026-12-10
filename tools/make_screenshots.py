@@ -1,7 +1,8 @@
 """Erzeugt die Screenshots für README und Hilfe (docs/images/<sprache>/*.png) – nur mit künstlichen Daten.
 
 Legt ein Demo-Archiv in einem Temp-Ordner an (synthetische Aufnahmen, erfundene Personen, Serien-Nr. DEMO0001),
-rechnet die Analyse-Engines und fotografiert Hauptfenster, große EKG-Ansicht, Analyse-Dialog und eine Berichtsseite.
+rechnet die Analyse-Engines und fotografiert Hauptfenster, große EKG-Ansicht mit Messzirkel, Mittelwertschlag,
+Rhythmus, Verlauf, Vergleich, Analyse-Dialog und eine Berichtsseite.
 Die Einstellungen des Nutzers bleiben unberührt (eigene INI-Datei im Temp-Ordner).
 
     uv run python tools/make_screenshots.py            # en und de
@@ -86,6 +87,10 @@ def build_archive(directory: Path):
             a.rename_person(p.person_id, "Erika Muster")
         elif p.default_label == "B":
             a.rename_person(p.person_id, "Max Muster")
+    by_name = {r["record_name"]: r["record_uuid"] for r in a.recordings()}
+    for name, tags in (("20261126074500", ["dizziness"]), ("20261201080000", ["palpitations"]),
+                       ("20261203073000", ["palpitations", "after_exercise"])):
+        a.set_note(by_name[name], "", tags)  # nur Schlagworte: erscheinen übersetzt
     engines = registry.available_engines()
     for r in a.recordings():
         inp = AnalysisInput.from_ecg(a.ecg(r["record_uuid"]))
@@ -143,8 +148,54 @@ def shoot(app, archive, lang: str, tmp: Path) -> None:
     w.table.selectRow(pvc)
     w.act_large.trigger()
     app.processEvents()
+    # Messzirkel zwischen zwei R-Zacken (Zeit) und bis 1 mV über der Grundlinie (Spannung)
+    beats = w._ordered(archive.latest_analyses(w.model.rows[pvc]["record_uuid"]))[0].beats
+    from PySide6.QtCore import QPointF
+
+    from checkmate_pulsbit_ecg.gui import paper as paper_mod
+
+    sc = w.paper.scale()
+    base = sc.row_height() * paper_mod.baseline_ratio()
+    x0, x1 = (paper_mod.LEFT_MM + beats[k] / 250 * sc.speed_mm_s for k in (1, 2))
+    w.paper._cal = (QPointF(x0, base), QPointF(x1, base - sc.gain_mm_mv))
+    w.paper.caliper_changed.emit(w.paper.caliper())
+    app.processEvents()
     _save(w.grab(), OUT / lang / "large.png")
+    w.paper.clear_caliper()
+    w.views.setCurrentIndex(1)
+    app.processEvents()
+    _save(w.grab(), OUT / lang / "median.png")
+    w.table.selectRow(af)
+    w.views.setCurrentIndex(2)
+    app.processEvents()
+    _save(w.grab(), OUT / lang / "rhythm.png")
+    w.views.setCurrentIndex(0)
     w.act_large.trigger()
+
+    # Verlauf einer Person
+    w.person.setCurrentIndex(w.person.findText("Erika Muster"))
+    app.processEvents()
+    trend = w.show_trend()
+    trend.resize(1100, 760)
+    app.processEvents()
+    _save(trend.grab(), OUT / lang / "trend.png")
+    trend.close()
+    w.person.setCurrentIndex(0)
+    app.processEvents()
+
+    # Vergleich zweier Aufnahmen
+    from PySide6.QtCore import QItemSelectionModel
+
+    sm = w.table.selectionModel()
+    sm.clearSelection()
+    for name in ("20261201080000", "20261209074000"):
+        i = next(i for i, r in enumerate(w.model.rows) if r["record_name"] == name)
+        sm.select(w.model.index(i, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
+    cmp = w.compare()
+    cmp.resize(1250, 860)
+    app.processEvents()
+    _save(cmp.grab(), OUT / lang / "compare.png")
+    cmp.close()
 
     dlg = AnalysisDialog(w, 1, len(w.model.rows), len(w.model.rows))
     dlg.show()

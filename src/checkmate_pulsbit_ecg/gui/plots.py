@@ -161,6 +161,7 @@ def paint_median_beat(p: QPainter, rect: QRectF, bs: BeatSet | None, screen: boo
     origin = QPointF(rect.x() + (rect.width() - w) / 2, rect.y() + 2)
     grid = QRectF(origin.x(), origin.y(), w, h)
     p.setClipRect(rect)
+    p.setRenderHint(QPainter.Antialiasing, False)  # feine Rasterlinien scharf (sonst verwischt und kaum sichtbar)
     t = math.ceil(t_ms[0] / 40.0) * 40.0  # senkrechte Linien auf Vielfachen von 40 ms (R-Zacke bei 0)
     while t <= t_ms[-1] + 1e-6:
         x = grid.left() + (t - t_ms[0]) / 40.0 * box
@@ -177,6 +178,8 @@ def paint_median_beat(p: QPainter, rect: QRectF, bs: BeatSet | None, screen: boo
         major = round(v * 10) % 5 == 0
         p.setPen(_pen(paper.GRID_MAJOR if major else paper.GRID_MINOR, 0.12 if major else 0.05, screen))
         p.drawLine(QPointF(grid.left(), y), QPointF(grid.right(), y))
+
+    p.setRenderHint(QPainter.Antialiasing, True)
 
     def mx(t):
         return grid.left() + (t - t_ms[0]) / 40.0 * box

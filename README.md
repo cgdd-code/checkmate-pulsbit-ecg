@@ -49,10 +49,15 @@ documented in [protocol/](protocol/README.md) for anyone who wants to write thei
   wrongly attributed ones; every change is logged with time and reason.
 
 **Viewing**
-- List with device values and device finding; filter by person, period or calendar days (selected days with a check
-  mark).
-- ECG on millimetre paper (25 mm/s, 10 mm/mV, calibration pulse), fit to window or zoom to real size.
+- List with device values, device finding and your note; filter by person, period, calendar days (selected days with
+  a check mark), abnormality (device finding, analysis hint, symptom) and heart-rate range.
+- ECG on millimetre paper with calibration pulse: 25/50 mm/s, 5/10/20 mm/mV, invert; fit to window or real size.
+- **Caliper** to measure intervals (ms, /min) and voltages (mV) directly on the paper; overview strip of the whole
+  recording.
+- **Median beat** (all beats on top of each other, premature beats marked) and **rhythm plots** (tachogram, Poincaré
+  plot, RR histogram).
 - **Large ECG view** that hides everything else, and ◀/▶ to step through recordings.
+- **Compare** two recordings: curves one below the other and median beats on top of each other.
 - Switchable zero-phase filters: profiles Raw/Monitor/Diagnostic or custom (high-pass, median baseline, low-pass,
   50/60 Hz notch, smoothing). The original data never change.
 
@@ -64,8 +69,13 @@ documented in [protocol/](protocol/README.md) for anyone who wants to write thei
 - Results stored with engine name and version; R peaks marked on the paper, in reports and exports.
 - Validated against the public PhysioNet databases: [docs/validation.md](docs/validation.md).
 
+**Notes and trend**
+- **Notes and symptoms** per recording (palpitations, dizziness, after exercise, …) – in the list, reports and exports.
+- **Trend** per person: heart rate, QTc, QRS, ST and RMSSD over weeks and months; abnormal recordings in red.
+
 **Reports and export**
-- PDF reports for the doctor: detailed, compact, trend table – A4 landscape, true scale, analysis included.
+- PDF reports for the doctor: detailed (optionally with median beat and rhythm page), compact, trend with charts –
+  A4 landscape, true scale, analysis and notes included.
 - Exports: original device files, CSV, JSON, EDF+, WFDB – one recording, a selection, the list or everything.
 
 **And also**
@@ -73,9 +83,13 @@ documented in [protocol/](protocol/README.md) for anyone who wants to write thei
 - Built-in help (F1) – the [user guide](docs/GUIDE.md) with pictures.
 - Command line for scripting (`read`, `list`, `export`, `report`, `analyze`).
 
-| Large ECG view | PDF report | Analysis |
+| Large ECG view with caliper | Median beat | Rhythm plots |
 |---|---|---|
-| ![Large ECG view](docs/images/en/large.png) | ![PDF report](docs/images/en/report.png) | ![Analysis dialog](docs/images/en/analysis.png) |
+| ![Large ECG view with caliper](docs/images/en/large.png) | ![Median beat](docs/images/en/median.png) | ![Rhythm plots](docs/images/en/rhythm.png) |
+
+| Trend | Comparison | PDF report |
+|---|---|---|
+| ![Trend](docs/images/en/trend.png) | ![Comparison](docs/images/en/compare.png) | ![PDF report](docs/images/en/report.png) |
 
 The screenshots show synthetic data and invented persons.
 

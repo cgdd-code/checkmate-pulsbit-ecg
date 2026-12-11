@@ -15,6 +15,8 @@ the development history; the code of those versions still reports `0.1.0.dev0` a
   results are recalculated (GUI and CLI).
 
 ### Added
+- The calendar can be collapsed to one line “Calendar selection: X day(s) selected” (arrow; selection keeps filtering,
+  remembered).
 - `tools/validate_engines.py --db qtdb`: QRS/QT/PR against the manual annotations of the QT Database.
 
 ## [0.8.1] – 2026-12-11

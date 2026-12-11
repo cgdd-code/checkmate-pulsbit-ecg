@@ -138,8 +138,19 @@ class MainWindow(QMainWindow):
         hl.addWidget(self.hr_max)
         form.addRow(self.use_hr, hr_box)
         ll.addWidget(sel)
-        cal_box = QGroupBox(self.tr("Calendar (click days to select)"))
-        cl = QVBoxLayout(cal_box)
+        # Kalender, einklappbar: eingeklappt nur „Kalenderauswahl: X Tage angewählt“
+        cal_box = QGroupBox()
+        outer = QVBoxLayout(cal_box)
+        self.btn_calendar = QToolButton()
+        self.btn_calendar.setCheckable(True)
+        self.btn_calendar.setAutoRaise(True)
+        self.btn_calendar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.btn_calendar.setToolTip(self.tr("Show or hide the calendar"))
+        self.btn_calendar.setChecked(self.settings.value("calendar_collapsed", "false") not in (True, "true"))
+        outer.addWidget(self.btn_calendar)
+        self.calendar_body = QWidget()
+        cl = QVBoxLayout(self.calendar_body)
+        cl.setContentsMargins(0, 0, 0, 0)
         self.calendar = DayCalendar()
         self.calendar.days_changed.connect(self.refresh_list)
         cl.addWidget(self.calendar)
@@ -149,6 +160,9 @@ class MainWindow(QMainWindow):
         clear = QPushButton(self.tr("Clear day selection"))
         clear.clicked.connect(self.calendar.clear_days)
         cl.addWidget(clear)
+        outer.addWidget(self.calendar_body)
+        self.btn_calendar.toggled.connect(self._set_calendar_visible)
+        self._set_calendar_visible(self.btn_calendar.isChecked())
         ll.addWidget(cal_box)
         ll.addStretch(1)
         ll.setContentsMargins(0, 0, 0, 0)
@@ -487,6 +501,7 @@ class MainWindow(QMainWindow):
         self.model.set_rows(rows, self.person_labels(), self.archive.notes())
         days = sorted(self.calendar.selected_days)
         self.days_label.setText(", ".join(d.isoformat() for d in days) if days else self.tr("No days selected"))
+        self._update_calendar_title()
         self.count_label.setText(self.tr("%1 of %2 recordings").replace("%1", str(len(rows))).replace(
             "%2", str(len(self.archive.recordings()))))
         sm = self.table.selectionModel()
@@ -576,6 +591,20 @@ class MainWindow(QMainWindow):
         if note:
             parts.append(f"📝 <i>{html.escape(texts.note_text(note))}</i>")
         return " · ".join(p for p in parts if p)
+
+    def _set_calendar_visible(self, on: bool) -> None:
+        """Kalender aus- oder einklappen; die Tagesauswahl bleibt dabei wirksam."""
+        self.calendar_body.setVisible(on)
+        self.btn_calendar.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
+        self.settings.setValue("calendar_collapsed", "false" if on else "true")
+        self._update_calendar_title()
+
+    def _update_calendar_title(self) -> None:
+        if self.btn_calendar.isChecked():
+            self.btn_calendar.setText(self.tr("Calendar (click days to select)"))
+        else:
+            n = len(self.calendar.selected_days)
+            self.btn_calendar.setText(self.tr("Calendar selection: %n day(s) selected", "", n))
 
     def _set_details_visible(self, on: bool) -> None:
         """Angaben aus- oder einklappen; eingeklappt steht nur die Zusammenfassungszeile da."""

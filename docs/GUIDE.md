@@ -131,6 +131,8 @@ After reading, new recordings are analysed automatically (can be switched off un
 - **Calendar:** days with recordings are tinted red and bold. Click days to select them – selected days get a
   **green check mark** and frame, and the list shows only these days. Click again to deselect; **Clear day selection**
   removes all. Hovering a day shows the number of recordings. Today has a thin blue outline.
+- The small arrow in front of the calendar title collapses the calendar to one line, “Calendar selection: X day(s)
+  selected”; the selection keeps filtering the list. The setting is remembered.
 - The list shows date/time, duration, person, device user, heart rate, lead, electrodes, your **note** and the
   **device finding** (abnormal findings in red), oldest first.
 

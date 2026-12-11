@@ -358,7 +358,7 @@
     </message>
     <message>
         <location filename="../gui/main_window.py" line="66"/>
-        <location filename="../gui/main_window.py" line="793"/>
+        <location filename="../gui/main_window.py" line="822"/>
         <source>Analyse …</source>
         <translation>Analyse …</translation>
     </message>
@@ -483,212 +483,225 @@
         <translation>Vom Gerät gemessene Herzfrequenz pro Minute</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="141"/>
+        <location filename="../gui/main_window.py" line="604"/>
         <source>Calendar (click days to select)</source>
         <translation>Kalender (Tage anklicken zum Auswählen)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="149"/>
+        <location filename="../gui/main_window.py" line="160"/>
         <source>Clear day selection</source>
         <translation>Tagesauswahl aufheben</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="178"/>
+        <location filename="../gui/main_window.py" line="192"/>
         <source>Fit to window width</source>
         <translation>An Fensterbreite anpassen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="181"/>
+        <location filename="../gui/main_window.py" line="195"/>
         <source>Mark R peaks</source>
         <translation>R-Zacken markieren</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="182"/>
+        <location filename="../gui/main_window.py" line="196"/>
         <source>Beats found by the automatic analysis (hint, not a diagnosis)</source>
         <translation>Von der automatischen Analyse gefundene Schläge (Hinweis, keine Diagnose)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="187"/>
+        <location filename="../gui/main_window.py" line="201"/>
         <source>Previous recording (Alt+Left)</source>
         <translation>Vorherige Aufnahme (Alt+Links)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="192"/>
+        <location filename="../gui/main_window.py" line="206"/>
         <source>Next recording (Alt+Right)</source>
         <translation>Nächste Aufnahme (Alt+Rechts)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="204"/>
+        <location filename="../gui/main_window.py" line="218"/>
         <source>Invert</source>
         <translation>Umdrehen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="205"/>
+        <location filename="../gui/main_window.py" line="219"/>
         <source>Show the curve upside down, e.g. if the electrodes were swapped</source>
         <translation>Kurve auf den Kopf stellen, z. B. bei vertauschten Elektroden</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="207"/>
-        <location filename="../gui/main_window.py" line="359"/>
+        <location filename="../gui/main_window.py" line="221"/>
+        <location filename="../gui/main_window.py" line="373"/>
         <source>Caliper: drag on the ECG</source>
         <translation>Messzirkel: auf dem EKG ziehen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="208"/>
+        <location filename="../gui/main_window.py" line="222"/>
         <source>Drag on the ECG to measure time (ms, /min) and voltage (mV); click or Esc removes the caliper</source>
         <translation>Auf dem EKG ziehen, um Zeit (ms, /min) und Spannung (mV) zu messen; Klick oder Esc entfernt den Messzirkel</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="234"/>
+        <location filename="../gui/main_window.py" line="248"/>
         <source>Show or hide the details of the recording (Ctrl+I)</source>
         <translation>Angaben zur Aufnahme ein- oder ausblenden (Strg+I)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="253"/>
+        <location filename="../gui/main_window.py" line="267"/>
         <source>Paper:</source>
         <translation>Papier:</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="260"/>
+        <location filename="../gui/main_window.py" line="274"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="264"/>
-        <location filename="../gui/main_window.py" line="789"/>
+        <location filename="../gui/main_window.py" line="278"/>
+        <location filename="../gui/main_window.py" line="818"/>
         <source>Note …</source>
         <translation>Notiz …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="265"/>
+        <location filename="../gui/main_window.py" line="279"/>
         <source>Symptoms and a note for the selected recording (Ctrl+N)</source>
         <translation>Symptome und Notiz zur gewählten Aufnahme (Strg+N)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="298"/>
+        <location filename="../gui/main_window.py" line="312"/>
         <source>Tachogram: heart rate of every beat over time. Poincaré plot: each RR interval against the next – a regular rhythm forms a tight cluster on the diagonal, an irregular rhythm a wide cloud, premature beats (orange) separate islands. Hint, not a diagnosis.</source>
         <translation>Tachogramm: Herzfrequenz jedes Schlags über die Zeit. Poincaré-Diagramm: jeder RR-Abstand gegen den nächsten – ein regelmäßiger Rhythmus bildet eine enge Wolke auf der Diagonale, ein unregelmäßiger eine breite Wolke, Extrasystolen (orange) getrennte Inseln. Hinweis, keine Diagnose.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="309"/>
+        <location filename="../gui/main_window.py" line="323"/>
         <source>ECG</source>
         <translation>EKG</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="310"/>
+        <location filename="../gui/main_window.py" line="324"/>
         <source>Median beat</source>
         <translation>Mittelwertschlag</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="311"/>
+        <location filename="../gui/main_window.py" line="325"/>
         <source>Rhythm</source>
         <translation>Rhythmus</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="358"/>
+        <location filename="../gui/main_window.py" line="372"/>
         <source>Caliper: %1</source>
         <translation>Messzirkel: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="381"/>
+        <location filename="../gui/main_window.py" line="395"/>
         <source>Median of %1 normal beats (black), all beats grey, premature beats orange (%2). Beats: %3. Hint, not a diagnosis.</source>
         <translation>Median aus %1 normalen Schlägen (schwarz), alle Schläge grau, Extrasystolen orange (%2). Schläge: %3. Hinweis, keine Diagnose.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="415"/>
+        <location filename="../gui/main_window.py" line="429"/>
         <source>All</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="418"/>
-        <location filename="../gui/main_window.py" line="786"/>
+        <location filename="../gui/main_window.py" line="432"/>
+        <location filename="../gui/main_window.py" line="815"/>
         <source>(not assigned)</source>
         <translation>(nicht zugeordnet)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="489"/>
+        <location filename="../gui/main_window.py" line="503"/>
         <source>No days selected</source>
         <translation>Keine Tage ausgewählt</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="490"/>
+        <location filename="../gui/main_window.py" line="505"/>
         <source>%1 of %2 recordings</source>
         <translation>%1 von %2 Aufnahmen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="516"/>
-        <location filename="../gui/main_window.py" line="517"/>
+        <location filename="../gui/main_window.py" line="531"/>
+        <location filename="../gui/main_window.py" line="532"/>
         <source>No recording selected.</source>
         <translation>Keine Aufnahme ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="538"/>
+        <location filename="../gui/main_window.py" line="553"/>
         <source>device user</source>
         <translation>Gerätebenutzer</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="538"/>
+        <location filename="../gui/main_window.py" line="553"/>
         <source>Device</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="539"/>
+        <location filename="../gui/main_window.py" line="554"/>
         <source>Device finding (automatic, not a diagnosis)</source>
         <translation>Gerätebefund (automatisch, keine Diagnose)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="539"/>
+        <location filename="../gui/main_window.py" line="554"/>
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="366"/>
-        <location filename="../gui/main_window.py" line="597"/>
+        <location filename="../gui/main_window.py" line="380"/>
+        <location filename="../gui/main_window.py" line="626"/>
         <source>not analysed yet (toolbar: Analyse …)</source>
         <translation>noch nicht analysiert (Werkzeugleiste: Analyse …)</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="541"/>
+        <location filename="../gui/main_window.py" line="148"/>
+        <source>Show or hide the calendar</source>
+        <translation>Kalender ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../gui/main_window.py" line="556"/>
         <source>paper %1, scaled on screen</source>
         <translation>Papier %1, am Bildschirm skaliert</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="543"/>
+        <location filename="../gui/main_window.py" line="558"/>
         <source>inverted</source>
         <translation>umgedreht</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="556"/>
+        <location filename="../gui/main_window.py" line="571"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="574"/>
+        <location filename="../gui/main_window.py" line="589"/>
         <source>Analysis</source>
         <translation>Analyse</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../gui/main_window.py" line="607"/>
+        <source>Calendar selection: %n day(s) selected</source>
+        <translation>
+            <numerusform>Kalenderauswahl: %n Tag angewählt</numerusform>
+            <numerusform>Kalenderauswahl: %n Tage angewählt</numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../gui/main_window.py" line="598"/>
+        <location filename="../gui/main_window.py" line="627"/>
         <source>marked</source>
         <translation>markiert</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="599"/>
+        <location filename="../gui/main_window.py" line="628"/>
         <source>%1 beats</source>
         <translation>%1 Schläge</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="600"/>
+        <location filename="../gui/main_window.py" line="629"/>
         <source>Heart rate variability from less than 60 s is only indicative.</source>
         <translation>Herzfrequenzvariabilität aus weniger als 60 s ist nur orientierend.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="687"/>
+        <location filename="../gui/main_window.py" line="716"/>
         <source>Device clock</source>
         <translation>Geräteuhr</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="688"/>
+        <location filename="../gui/main_window.py" line="717"/>
         <source>Also set the device clock to this computer&apos;s time?
 
 This is the only command that writes to the device.</source>
@@ -697,74 +710,74 @@ This is the only command that writes to the device.</source>
 Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="701"/>
-        <location filename="../gui/main_window.py" line="729"/>
+        <location filename="../gui/main_window.py" line="730"/>
+        <location filename="../gui/main_window.py" line="758"/>
         <source>Read device</source>
         <translation>Gerät auslesen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="701"/>
+        <location filename="../gui/main_window.py" line="730"/>
         <source>Reading failed:</source>
         <translation>Auslesen fehlgeschlagen:</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="706"/>
+        <location filename="../gui/main_window.py" line="735"/>
         <source>New recordings: %1</source>
         <translation>Neue Aufnahmen: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="707"/>
+        <location filename="../gui/main_window.py" line="736"/>
         <source>Already in archive: %1</source>
         <translation>Bereits im Archiv: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="710"/>
+        <location filename="../gui/main_window.py" line="739"/>
         <source>Not retrievable: %1</source>
         <translation>Nicht abrufbar: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="712"/>
+        <location filename="../gui/main_window.py" line="741"/>
         <source>Conflicts (same recording, different content – nothing overwritten): %1</source>
         <translation>Konflikte (gleiche Aufnahme, anderer Inhalt – nichts überschrieben): %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="719"/>
+        <location filename="../gui/main_window.py" line="748"/>
         <source>Device memory: %1 of %2 recordings used.</source>
         <translation>Gerätespeicher: %1 von %2 Aufnahmen belegt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="722"/>
+        <location filename="../gui/main_window.py" line="751"/>
         <source>Recordings from single-user mode are not assigned to a person yet. Select them and use the context menu to assign them.</source>
         <translation>Aufnahmen aus dem Ein-Benutzer-Betrieb sind noch keiner Person zugeordnet. Markieren Sie sie und ordnen Sie sie über das Kontextmenü zu.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="750"/>
-        <location filename="../gui/main_window.py" line="755"/>
+        <location filename="../gui/main_window.py" line="779"/>
+        <location filename="../gui/main_window.py" line="784"/>
         <source>Report</source>
         <translation>Bericht</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="755"/>
+        <location filename="../gui/main_window.py" line="784"/>
         <source>Report saved:
 %1</source>
         <translation>Bericht gespeichert:
 %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="772"/>
-        <location filename="../gui/main_window.py" line="774"/>
+        <location filename="../gui/main_window.py" line="801"/>
+        <location filename="../gui/main_window.py" line="803"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="774"/>
+        <location filename="../gui/main_window.py" line="803"/>
         <source>%1 recordings exported to
 %2</source>
         <translation>%1 Aufnahmen exportiert nach
 %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../gui/main_window.py" line="782"/>
+        <location filename="../gui/main_window.py" line="811"/>
         <source>Assign %n recording(s) to</source>
         <translation>
             <numerusform>%n Aufnahme zuordnen zu</numerusform>
@@ -772,47 +785,47 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="788"/>
+        <location filename="../gui/main_window.py" line="817"/>
         <source>Assignment history …</source>
         <translation>Zuordnungshistorie …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="791"/>
+        <location filename="../gui/main_window.py" line="820"/>
         <source>Compare …</source>
         <translation>Vergleichen …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="821"/>
+        <location filename="../gui/main_window.py" line="850"/>
         <source>Compare</source>
         <translation>Vergleichen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="821"/>
+        <location filename="../gui/main_window.py" line="850"/>
         <source>Select two recordings in the list.</source>
         <translation>Bitte zwei Aufnahmen in der Liste markieren.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="840"/>
+        <location filename="../gui/main_window.py" line="869"/>
         <source>Assign</source>
         <translation>Zuordnen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="840"/>
+        <location filename="../gui/main_window.py" line="869"/>
         <source>Reason (optional):</source>
         <translation>Begründung (optional):</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="848"/>
+        <location filename="../gui/main_window.py" line="877"/>
         <source>device</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="848"/>
+        <location filename="../gui/main_window.py" line="877"/>
         <source>manual</source>
         <translation>manuell</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="856"/>
+        <location filename="../gui/main_window.py" line="885"/>
         <source>Assignment history</source>
         <translation>Zuordnungshistorie</translation>
     </message>

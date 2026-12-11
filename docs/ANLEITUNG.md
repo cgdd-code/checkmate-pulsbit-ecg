@@ -134,6 +134,8 @@ Nach dem Auslesen werden neue Aufnahmen automatisch analysiert (abschaltbar unte
   bekommen einen **grünen Haken** und Rahmen, die Liste zeigt nur noch diese Tage. Erneutes Klicken hebt die Wahl auf;
   **Tagesauswahl aufheben** entfernt alle. Beim Darüberfahren erscheint die Zahl der Aufnahmen. Heute ist dünn blau
   umrandet.
+- Der kleine Pfeil vor dem Kalendertitel klappt den Kalender zu einer Zeile zusammen: „Kalenderauswahl: X Tage
+  angewählt“; die Auswahl filtert die Liste weiter. Die Einstellung bleibt erhalten.
 - Die Liste zeigt Datum/Uhrzeit, Dauer, Person, Gerätebenutzer, Herzfrequenz, Ableitung, Elektroden, Ihre **Notiz**
   und den **Gerätebefund** (Auffälligkeiten in Rot), älteste zuerst.
 

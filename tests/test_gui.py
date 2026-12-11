@@ -350,3 +350,20 @@ def test_details_collapse(window, tmp_path):
     w2 = MainWindow(window.archive, window.settings)  # Zustand bleibt erhalten
     assert not w2.btn_details.isChecked()
     w2.close()
+
+
+def test_calendar_collapse(window):
+    from PySide6.QtCore import QDate
+
+    from checkmate_pulsbit_ecg.gui.main_window import MainWindow
+
+    window.show()
+    assert window.btn_calendar.isChecked() and window.calendar.isVisible()
+    day = sorted(window.archive.recording_days())[0]
+    window.calendar._toggle(QDate(day.year, day.month, day.day))
+    window.btn_calendar.setChecked(False)  # einklappen: Auswahl bleibt wirksam
+    assert not window.calendar.isVisible()
+    assert "1" in window.btn_calendar.text() and window.calendar.selected_days
+    w2 = MainWindow(window.archive, window.settings)
+    assert not w2.btn_calendar.isChecked()
+    w2.close()

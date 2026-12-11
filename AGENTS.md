@@ -10,6 +10,8 @@ Guidance for coding agents (and humans) working in this repository.
 - `protocol/` is the **stand-alone device documentation** (German detail docs `00`–`06`, bilingual READMEs, JSON schema,
   read-only hardware test scripts). Start with `protocol/README.md`. Product requirements (IDs `R-…`) are in
   `docs/requirements.de.md`.
+- The **project website** (GitHub Pages, https://cgdd-code.github.io/checkmate-pulsbit-ecg/, EN + `de/`) is built
+  from `site/index.template.html`; see “Project website” below. The repository is **public**.
 - Only the Checkme Plus is in scope. Checkme Pro material in `protocol/` is static side analysis.
 
 ## Commands
@@ -20,6 +22,7 @@ uv run pytest                               # all tests; GUI tests use QT_QPA_PL
 uv run checkmate-pulsbit-ecg-gui            # GUI
 uv run checkmate-pulsbit-ecg --help         # CLI
 uv run python tools/update_translations.py  # after changing UI strings: lupdate + lrelease
+uv run python tools/make_site.py --check     # build the website into _site/ (git-ignored) and check links/placeholders
 ```
 
 Optional test against real device files kept outside the repo:
@@ -44,13 +47,16 @@ Optional test against real device files kept outside the repo:
 
 - **Not a medical device.** Keep the disclaimer visible (first-start dialog, title/status bar, every report page and
   export). Automatic analyses are “hints”, never “diagnosis”.
-- **Trademarks:** keep the no-affiliation notice (README, About dialog, exports). Do not use vendor logos.
+- **Trademarks:** keep the no-affiliation notice (README, About dialog, exports, website). Do not use vendor logos.
 - **Device safety:** only read commands. The single write command is setting the clock (BLE `PARA_SYNC`/`SetTIME`),
   and only after the user confirms. Never add delete/firmware/config commands.
 - **USB session rule:** exactly one ping per activation, files back to back, heartbeat `0x06` (~1 s) in pauses,
   end with `0x04`. A second ping ends the session.
 - **Health data:** never commit real recordings, archives or exports (`.gitignore` covers `*.dat`, `*.sqlite`,
-  `work/`, `device_data/`). Tests use `tests/synth.py`. Anonymise serial numbers and measurements in docs.
+  `work/`, `device_data/`, `Problemfall/`). Tests use `tests/synth.py`. Anonymise serial numbers, BLE/MAC addresses,
+  measurements and recording times in docs. The repository is public: commit only as
+  `cgdd-code <268169679+cgdd-code@users.noreply.github.com>` (set in the local git config), never with a real name,
+  e-mail or host name.
 - **No fixed recording length:** 30 s, 60 s, 5 min (5 min only with cable electrodes); samples = nominal × 250 + 1.
 - **Translations:** source strings are English. `pyside6-lupdate` only finds literal `self.tr("…")` /
   `QCoreApplication.translate("Ctx", "…")` – not aliases and not calls inside f-strings. A test fails if the German
@@ -69,6 +75,35 @@ Optional test against real device files kept outside the repo:
   (releases created with `GITHUB_TOKEN` do not trigger it).
 - Original data are immutable; filters only create new arrays. Archive schema changes need a migration
   (`SCHEMA_VERSION` in `archive/store.py`).
+
+## Project website (`site/`)
+
+- **One template, two pages.** `site/index.template.html` holds HTML, CSS and the inline markup; every visible text
+  is a pair `<t-en>…</t-en><t-de>…</t-de>` (also inside attributes such as `alt`, `title`, `content`).
+  `tools/make_site.py` keeps one language per page and writes `_site/index.html` (en) and `_site/de/index.html` (de).
+  The FAQ lives in `FAQ` in `tools/make_site.py` (HTML and `FAQPage` JSON-LD come from it). Always edit both
+  languages; `--check` fails on leftover `<t-…>`/`{{…}}`, missing local files or not exactly one `h1`.
+- **Placeholders** (`{{version}}`, `{{dl_win}}`, `{{dl_mac}}`, `{{img}}`, `{{guide}}`, `{{blob}}`, …) are filled by
+  the generator. Download links point to the assets of the latest release (GitHub API), falling back to
+  `releases/latest`; asset names must keep the patterns `*-windows-x64.zip` and `*-macos-arm64.dmg`.
+- **Images** are copied from `docs/images/{en,de}` (screenshots from `tools/make_screenshots.py`, synthetic data
+  only), `docs/images/device.png` and `gui/icon.png`. New screenshots used on the page need `width`/`height`, an
+  `alt` text in both languages and `loading="lazy"` below the hero.
+- **Three sections, keep their purpose and look:** `#features` (white; the program, with screenshots and download
+  links), `#device` (cool grid background; protocol findings, verification, links to `protocol/` and
+  `docs/validation.md`), `#fineprint` (paper tone; third-party components with thanks, experimental status,
+  analysis even more experimental, vibe coding, no-affiliation notice, unsigned builds, FAQ).
+- **Keep it in sync** with the facts it repeats: features (README), test count, validation figures
+  (`docs/validation.md`), third-party list (`THIRD_PARTY_NOTICES.md`), start instructions for unsigned builds
+  (README, release notes) and the data folder paths (GUIDE). Change the page in the same commit as the source.
+- **SEO and privacy:** per-language `<title>`, description, canonical, `hreflang` (en, de, x-default), Open Graph,
+  JSON-LD; `sitemap.xml`/`robots.txt` are generated. No external fonts, scripts, CDNs, analytics or cookies; no
+  automatic language redirect.
+- **Disclaimers stay prominent:** “not a medical device / hints, never diagnosis” in the hero, the fine print and the
+  footer. No vendor logos.
+- **Deployment:** `.github/workflows/pages.yml` runs on pushes to `site/**`, `docs/images/**`, `tools/make_site.py`,
+  on published releases and by hand (`gh workflow run pages.yml`). A first deploy may fail with “Deployment failed,
+  try again later” – re-run it. Check the live pages afterwards (`curl -sI` on both URLs and the download links).
 
 ## Protocol documentation conventions (`protocol/`)
 

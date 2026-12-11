@@ -335,3 +335,18 @@ def test_trend_and_compare(window, tmp_path):
     cmp.resize(1100, 800)
     cmp.grab()
     cmp.close()
+
+
+def test_details_collapse(window, tmp_path):
+    from checkmate_pulsbit_ecg.gui.main_window import MainWindow
+
+    window.show()
+    window.table.selectRow(0)
+    assert window.btn_details.isChecked() and window.info.isVisible() and not window.summary.isVisible()
+    window.btn_details.setChecked(False)  # einklappen
+    assert not window.info.isVisible() and not window.analysis_info.isVisible() and window.summary.isVisible()
+    text = window.summary.text()
+    assert window.model.data(window.model.index(0, 0)) in text and "HR" in text
+    w2 = MainWindow(window.archive, window.settings)  # Zustand bleibt erhalten
+    assert not w2.btn_details.isChecked()
+    w2.close()

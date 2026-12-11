@@ -8,6 +8,7 @@ import html
 from PySide6.QtCore import QDate, QEvent, QItemSelectionModel, QLocale, QSettings, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
+    QSizePolicy,
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
     QTabWidget, QTableView, QToolButton, QVBoxLayout, QWidget,
@@ -223,6 +224,17 @@ class MainWindow(QMainWindow):
         self.analysis_info = QLabel()
         self.analysis_info.setWordWrap(True)
         self.analysis_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # Einklappbare Angaben: eingeklappt bleibt eine Zeile mit Datum und den wichtigsten Werten
+        self.summary = QLabel()
+        self.summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.summary.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # lange Zeile wird abgeschnitten
+        self.btn_details = QToolButton()
+        self.btn_details.setCheckable(True)
+        self.btn_details.setAutoRaise(True)
+        self.btn_details.setToolTip(self.tr("Show or hide the details of the recording (Ctrl+I)"))
+        self.btn_details.setShortcut(QKeySequence("Ctrl+I"))
+        self.btn_details.setChecked(self.settings.value("details_collapsed", "false") not in (True, "true"))
+        self.btn_details.toggled.connect(self._set_details_visible)
 
         top = QWidget()
         tl = QVBoxLayout(top)
@@ -255,8 +267,18 @@ class MainWindow(QMainWindow):
         self.btn_note.clicked.connect(self.edit_note)
         dl.addWidget(self.btn_note)
         bl.addLayout(dl)
-        bl.addWidget(self.info)
-        bl.addWidget(self.analysis_info)
+        il = QHBoxLayout()
+        il.setContentsMargins(0, 0, 0, 0)
+        il.addWidget(self.btn_details, 0, Qt.AlignTop)
+        iv = QVBoxLayout()
+        iv.setContentsMargins(0, 0, 0, 0)
+        iv.setSpacing(2)
+        iv.addWidget(self.summary)
+        iv.addWidget(self.info)
+        iv.addWidget(self.analysis_info)
+        il.addLayout(iv, 1)
+        bl.addLayout(il)
+        self._set_details_visible(self.btn_details.isChecked())
         # Ansichten: EKG-Papier (mit Übersichtszeile), Mittelwertschlag, Rhythmus
         self.overview = OverviewStrip()
         self.overview.jump.connect(self._jump_to)
@@ -492,6 +514,8 @@ class MainWindow(QMainWindow):
             self.overview.set_signal(None)
             self._set_plots(None, 250.0, None, {})
             self.info.setText(self.tr("No recording selected."))
+            self.summary.setText(self.tr("No recording selected."))
+            self.summary.setToolTip("")
             self.analysis_info.setText("")
             return
         r = self.model.rows[row]
@@ -534,6 +558,32 @@ class MainWindow(QMainWindow):
         if warn:
             parts.append("<span style='color:#a00'>" + "; ".join(texts.warning_text(w) for w in warn) + "</span>")
         self.info.setText("<br>".join(p for p in parts if p))
+        self.summary.setText(self._summary_html(row, ecg, diag, results[0] if results else None, note))
+        self.summary.setToolTip(self.summary.text())
+
+    def _summary_html(self, row: int, ecg, diag: str, res, note) -> str:
+        """Eine Zeile: Datum, Person, Dauer, Gerätewerte, Gerätebefund, Analyse-Hinweis, Notiz."""
+        model = self.model
+        parts = [f"<b>{model.data(model.index(row, 0))}</b>", model.data(model.index(row, 2)),
+                 f"{ecg.duration_s:.0f} s"]
+        if not ecg.diagnosis.poor_signal:
+            parts.append(f"HR {ecg.hr}/min · QRS {ecg.qrs_ms} ms · QTc {ecg.qtc_ms} ms")
+        color = "" if ecg.diagnosis.regular else " style='color:#b00'"
+        parts.append(f"<b{color}>{html.escape(diag)}</b>")
+        if res is not None:
+            t_hint = self.tr("Analysis")
+            parts.append(f"{t_hint}: {html.escape(texts.hints_summary(res))}")
+        if note:
+            parts.append(f"📝 <i>{html.escape(texts.note_text(note))}</i>")
+        return " · ".join(p for p in parts if p)
+
+    def _set_details_visible(self, on: bool) -> None:
+        """Angaben aus- oder einklappen; eingeklappt steht nur die Zusammenfassungszeile da."""
+        self.btn_details.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
+        self.info.setVisible(on)
+        self.analysis_info.setVisible(on)
+        self.summary.setVisible(not on)
+        self.settings.setValue("details_collapsed", "false" if on else "true")
 
     @staticmethod
     def _ordered(results: dict) -> list:

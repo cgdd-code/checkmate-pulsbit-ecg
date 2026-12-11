@@ -16,6 +16,10 @@ uv run python -I protocol/hwtest/usb_enum.py
 
 Beim ersten BLE-Zugriff fragt macOS nach der Bluetooth-Freigabe für das Terminal. Solange sie fehlt, meldet bleak „Bluetooth device is turned off“.
 
+Unter Windows mit `-X utf8` aufrufen (`uv run python -I -X utf8 protocol/hwtest/…`). Wegen `-I` greift `PYTHONUTF8` nicht,
+und die Konsole (cp1252) bricht sonst bei Zeichen wie „→“ ab. Das Gerät erscheint unter Windows erst im USB-Modus als HID-Gerät.
+Windows verbindet per BLE ohne Kopplung (`protocol/05` §13).
+
 ## Skripte
 
 | Skript | Zweck | Aufruf |

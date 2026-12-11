@@ -245,7 +245,8 @@ Fehler- und Randfälle:
   Frames über `0x55` + (`b1 == ~b2`) + `len` + CRC herauslösen.
 - Windows (WinRT/BLE) gilt analog. Pairing/Bonding wird im Code nicht angefordert (kein `createBond`
   im Checkme-Pfad). macOS verbindet **ohne Pairing**, auf dem Mac erschien keine Abfrage `[HW-BLE: 2026-12-09]` (H20 geschlossen).
-- MTU: macOS handelt 131 aus (keine eigene Anforderung möglich). Eine READ_CONTENT-Antwort mit 512 B Nutzlast kommt in
+  Windows 11 ebenso: keine Kopplungsabfrage, gleiche GATT-Struktur, Dateien byte-identisch zu USB `[HW-BLE: 2026-12-11]` (`05` §13.2).
+- MTU: macOS und Windows handeln 131 aus (keine eigene Anforderung möglich) `[HW-BLE: 2026-12-11]`. Eine READ_CONTENT-Antwort mit 512 B Nutzlast kommt in
   mehreren Notifications. Der Puffer aus dem vorigen Punkt setzt sie wieder zusammen `[HW-BLE: 2026-12-09]`.
 - Device Information (0x180A) und Battery (0x180F) gibt es auch, sie sind aber unbrauchbar (Hersteller/Modell = Bytesalat,
   Batterie 0 %). Identität und Version aus dem INFO-JSON nehmen `[HW-BLE: 2026-12-09]`.

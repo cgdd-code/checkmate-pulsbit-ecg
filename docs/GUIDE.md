@@ -319,7 +319,7 @@ The built program checks itself with `--selftest` (imports, translations, help, 
 | Problem | Solution |
 |---|---|
 | USB: program keeps waiting | USB mode on the device switched on? Cable connected directly (no hub)? After a finished session, switch USB mode on again. |
-| USB on Windows: device not found | Device Manager → “Human Interface Devices”; another program (vendor software) may hold the device – close it. |
+| USB on Windows: device not found | Windows only sees the device while **USB mode** is on. Then it appears in Device Manager → “Human Interface Devices” (no driver needed). If it does not appear at all, try another cable (some only charge) or another USB port. Another program (vendor software) may hold the device – close it. |
 | Bluetooth: “turned off” on macOS | System Settings → Privacy & Security → Bluetooth: allow the app (or Terminal). |
 | Bluetooth: device not found | Bluetooth on the device active? Vendor app on the phone disconnected? |
 | Windows: SmartScreen warning | The program is not signed: “More info” → “Run anyway”. |

@@ -71,7 +71,7 @@ bzw. `docs/03`-Belege).
 
 **Geschlossen (Hardware-Test BLE, 2026-12-09, §7):**
 - ~~H16~~ READ_START-Antwort: content = 4 B, fileSize u32 LE (`02 3B 00 00` = 15106).
-- ~~H20~~ Kein Pairing nötig (macOS/CoreBluetooth, Pulsebit). Für Windows weiterhin ungetestet.
+- ~~H20~~ Kein Pairing nötig (macOS/CoreBluetooth, Pulsebit). Unter Windows 11 (WinRT) ebenso: keine Kopplungsabfrage, kein Eintrag in der Geräteliste (§13).
 
 **Weiterhin offen:**
 
@@ -406,3 +406,53 @@ Abstand von ≈ 1,5 s warten, bis es antwortet.
 |---|---|---|
 | A57 | Mehrere Dateien pro USB-Sitzung | Hardware, Lauf 2 |
 | A58 | Heartbeat 0x06 hält die Sitzung | Hardware, Lauf 2 |
+
+## 13. Hardware-Test Windows (USB + BLE, 2026-12-11)
+
+**Aufbau:** Windows 11 Pro (x64), Python 3.12 über uv, `hidapi` 0.16.0 (Windows-Backend, `hid.dll`), `bleak` 3.1.0 mit
+WinRT-Backend, Realtek-Bluetooth-Adapter. Dasselbe Gerät wie §6/§7 (Typ 53, Firmware 2.2). Skripte aus `protocol/hwtest/`
+und das Programm selbst (CLI und GUI, jeweils mit einem Test-Archiv). Nur lesende Befehle, außer dem freigegebenen SetTIME (s. u.).
+Belegform `[HW-USB: 2026-12-11]` / `[HW-BLE: 2026-12-11]`. Rohdaten nicht im Repo.
+
+### 13.1 USB
+
+| Punkt | Beobachtung |
+|---|---|
+| Enumeration | **Nur im USB-Modus.** Vorher meldet sich das Gerät bei Windows gar nicht (kein Eintrag im Geräte-Manager, auch kein „unbekanntes Gerät“). Im USB-Modus: `USB\VID_C25A&PID_330E` als „USB-Eingabegerät“ + „HID-konformes, vom Hersteller definiertes Gerät“, Windows-Standardtreiber, kein eigener Treiber. Deskriptor wie §6.1 (ViATOM / „Checkme Lite“, Usage-Page 0xFF00, Seriennummer-Platzhalter) |
+| Write-Pfad | 65-B-Output-Reports mit Report-ID 0 (`protocol/usb.split_reports`) werden angenommen (`OutputReportByteLength` = 65, `02` §2) |
+| Ping | 640 B, `CA 00 00 00`, CRC an 0x27F ok, Typ 53, V2.2; Antwort nach ≈ 0,3 s |
+| Einzeldatei | Ping → 0x0B/0x0C/0x0D (`1dlc.dat`, 16 Records à 17 B) → 0x04: alle Antworten 640 B mit gültiger CRC, Sitzung ≈ 0,5 s |
+| Mehrere Dateien + Heartbeat | wie §12 Lauf 2: `1dlc.dat` + EKG-Datei (15106 B, 24 Chunks, ≈ 1,5 s) → 10 × 0x06 beantwortet → zweiter Ping ohne Antwort |
+| Sitzungsende | Der Write nach dem zweiten Ping bricht bei Offset 1024 ab: `hid_write/GetOverlappedResult: (0x0000001F)` (`ERROR_GEN_FAILURE`, „Ein an das System angeschlossenes Gerät funktioniert nicht“). Gleiches Verhalten wie macOS (`0xE0005000`), anderer Fehlercode |
+| Programm (`read --usb`) | `UsbLink.open_when_ready` wartet, bis der USB-Modus aktiv ist, dann alle 16 Aufnahmen in einer Sitzung, 0 Fehler |
+
+### 13.2 BLE
+
+| Punkt | Beobachtung |
+|---|---|
+| Werbung | `Pulsebit NNNN`, keine Service-UUID, keine Herstellerdaten (wie §7). WinRT liefert anders als CoreBluetooth eine MAC-Adresse (`XX:XX:XX:XX:XX:XX`) |
+| Verbindung | **ohne Pairing** (H20): keine Kopplungsabfrage, danach kein Eintrag `BTHLE\DEV_…` in der Windows-Geräteliste. Aufbau ≈ 3 s |
+| MTU | **131** (wie macOS) |
+| GATT | wie §7: `14839ac4…` mit `8b00ace7…` (nur write-without-response) und `0734594a…` (notify + CCCD); 0x180A/0x180F unbrauchbar |
+| Dateien | INFO, `1dlc.dat`, `usr.dat` (108 B) und 16 Wellenformdateien, alle CRCs ok. Je Datei 30 READ_CONTENT-Blöcke in ≈ 11 s (≈ 1,4 KB/s, wie macOS) |
+| **USB ↔ BLE** | alle 16 Aufnahmen und `1dlc.dat` per USB und per BLE **byte-identisch** (SHA-256) |
+| Programm (`read --ble`) | Suche über den Namen und über `--address`: alle 16 Aufnahmen importiert, beim zweiten Lauf alle als vorhanden übersprungen |
+| SetTIME | einmal über `read --ble --set-time`, **vom Nutzer freigegeben**: Status 0, Gerät zeigt danach die PC-Ortszeit (Zeitzone W. Europe) |
+
+### 13.3 GUI
+
+„Über Bluetooth auslesen“, Abbrechen während des Verbindens und „Über USB auslesen“ (`gui/worker.ReadWorker`, `asyncio.run` im
+Worker-Thread) liefen ohne Fehler und ohne Hänger. Das Archiv enthält danach genau die 16 Aufnahmen, keine Duplikate. bleak/WinRT
+funktioniert also im Worker-Thread neben der Qt-Hauptschleife.
+
+### 13.4 Hinweise für Windows
+
+- `python -I` ignoriert `PYTHONUTF8`. Die Skripte geben Zeichen wie „→“ aus, und die Konsole (cp1252) bricht dann mit
+  `UnicodeEncodeError` ab. Unter Windows deshalb `uv run python -I -X utf8 protocol/hwtest/…` aufrufen.
+- „Gerät nicht gefunden“ bei USB heißt meist: USB-Modus noch nicht aktiv. Erst dann erscheint das Gerät im Geräte-Manager.
+
+| ID | Prüfpunkt | Beleg |
+|---|---|---|
+| A59 | USB unter Windows: Enumeration nur im USB-Modus, HID-Standardtreiber, 65-B-Reports | Hardware §13.1 |
+| A60 | USB-Sitzungsregel L5 gilt unter Windows (Fehler `0x1F` nach dem zweiten Ping) | Hardware §13.1 |
+| A61 | BLE unter Windows ohne Pairing, MTU 131, Dateien byte-identisch zu USB | Hardware §13.2 |

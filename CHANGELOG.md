@@ -4,6 +4,14 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [Unreleased]
+
+### Documentation
+- First hardware test on **Windows 11** with the Checkme Plus (`protocol/05` §13): USB (hidapi) and Bluetooth (bleak/WinRT)
+  work in the scripts, the CLI and the GUI. Bluetooth needs no pairing on Windows either (H20 closed for Windows), and
+  USB and Bluetooth downloads are byte-identical. Setting the clock was tested once. Windows only enumerates the device
+  while USB mode is on; the troubleshooting tables in the user guide say so now.
+
 ## [0.8.2] – 2026-12-11
 
 ### Fixed

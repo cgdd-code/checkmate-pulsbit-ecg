@@ -10,7 +10,15 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     } else {
         Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
     }
-    $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+    # Installer tragen uv in den Benutzer-PATH ein (winget: ...\WinGet\Packages\astral-sh.uv_...); diese Sitzung neu laden.
+    $env:Path = @(
+        "$env:USERPROFILE\.local\bin",
+        [Environment]::GetEnvironmentVariable("Path", "User"),
+        [Environment]::GetEnvironmentVariable("Path", "Machine")
+    ) -join ";"
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        throw "uv installiert, aber nicht gefunden: neues Terminal oeffnen und erneut starten / uv installed but not found: open a new terminal and run again"
+    }
 }
 
 uv --version

@@ -327,7 +327,7 @@ Das gebaute Programm prüft sich mit `--selftest` selbst (Bibliotheken, Überset
 | Problem | Lösung |
 |---|---|
 | USB: Programm wartet ständig | USB-Modus am Gerät eingeschaltet? Kabel direkt angeschlossen (kein Hub)? Nach einer beendeten Sitzung den USB-Modus erneut einschalten. |
-| USB unter Windows: Gerät nicht gefunden | Geräte-Manager → „Eingabegeräte (Human Interface Devices)“; ein anderes Programm (Hersteller-Software) kann das Gerät belegen – schließen. |
+| USB unter Windows: Gerät nicht gefunden | Windows sieht das Gerät nur, solange der **USB-Modus** an ist. Dann erscheint es im Geräte-Manager unter „Eingabegeräte (Human Interface Devices)“, ohne Treiber. Erscheint es gar nicht, ein anderes Kabel (manche laden nur) oder einen anderen USB-Anschluss probieren. Ein anderes Programm (Hersteller-Software) kann das Gerät belegen – schließen. |
 | Bluetooth: „turned off“ unter macOS | Systemeinstellungen → Datenschutz & Sicherheit → Bluetooth: das Programm (bzw. Terminal) erlauben. |
 | Bluetooth: Gerät nicht gefunden | Bluetooth am Gerät aktiv? Hersteller-App auf dem Handy getrennt? |
 | Windows: SmartScreen-Warnung | Das Programm ist nicht signiert: „Weitere Informationen“ → „Trotzdem ausführen“. |

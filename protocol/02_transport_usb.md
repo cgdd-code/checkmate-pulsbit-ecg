@@ -11,7 +11,7 @@
 | **VID** | **0xC25A** | `hid_open(0xC25A, 0x330E, NULL)` `[SRC-WIN: exe | 0x462730–0x462748]` |
 | **PID** | **0x330E** | dito |
 | Serial | `NULL` (erstes Match auf VID/PID) | dito |
-| Treiber | Windows-Standard-HID-Klasse (kein `.inf` im Installer; `hidapi.dll` nutzt `hid.dll` + SetupAPI) | hidapi-Verhalten (hidapi/windows/hid.c) |
+| Treiber | Windows-Standard-HID-Klasse (kein `.inf` im Installer; `hidapi.dll` nutzt `hid.dll` + SetupAPI). Per Test bestätigt: Windows 11 bindet den Standardtreiber, das Gerät erscheint aber **erst im USB-Modus** | hidapi-Verhalten (hidapi/windows/hid.c); `[HW-USB: 2026-12-11]` (`05` §13.1) |
 | Report-ID-Layout | Output-Report 65 Byte, Input-Report 64 Byte | s. u. |
 
 **Hardware-Befund** `[HW-USB: 2026-12-09]` (`05` §6.1): Produkt-String **„Checkme Lite“** (auch bei Aufkleber „Checkme Plus“),
@@ -22,6 +22,9 @@ Usage-Page 0xFF00, Input/Output/**Feature** je 64 B. Das Modell steht erst im Pi
 > (Homebrew 0.16.0) funktioniert ohne Treiber und ohne Freigabe, 65-B-Writes (Report-ID 0) und 64-B-Reads wie unter Windows.
 > macOS HID-Stack verhält sich bei Report-IDs wie die anderen hidapi-Backends; die
 > Framing-Logik der Windows-App (Report-ID 0x00 als Prefix) ist mit hidapi nativ portierbar.
+
+> Für **Windows** mit Python-`hidapi` 0.16.0 per Test bestätigt `[HW-USB: 2026-12-11]` (`05` §13.1): 65-B-Writes und
+> 640-B-Antworten wie oben, Sitzungsregel wie macOS. Nach dem Sitzungsende scheitert `hid_write` mit `0x0000001F`.
 
 ## 2. Write-Pfad (Host → Gerät)
 

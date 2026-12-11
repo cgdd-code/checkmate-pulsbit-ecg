@@ -37,6 +37,7 @@ Optional test against real device files kept outside the repo:
 | `analysis/` | analysis plugin interface (`base.py`), engines `builtin.py` (own, scipy) and `neurokit.py` (optional), shared rhythm rules `rr.py`, `registry.py` |
 | `export/` | exporter + own EDF+ and WFDB writers |
 | `gui/` | Qt UI; `paper.py` (ECG paper, `Scale`, caliper mapping) and `plots.py` (median beat, rhythm, trend) draw in mm for screen **and** PDF (`report.py`); `trend.py`, `compare.py`, `help.py` |
+| `site/` | project website template (EN/DE pairs `<t-en>`/`<t-de>`); `tools/make_site.py` builds `_site/`, `pages.yml` deploys it to GitHub Pages |
 | `i18n/` | Qt `.ts` (source) and `.qm` (compiled) translations |
 
 ## Rules
@@ -64,7 +65,8 @@ Optional test against real device files kept outside the repo:
   packaged; keep image paths relative (`images/<lang>/…`, `images/device.png`). Icon and device drawing come from `packaging/icon.svg` and `docs/images/device.svg` via `tools/make_icons.py`. Regenerate screenshots with `tools/make_screenshots.py`
   (synthetic data only) after visible UI changes.
 - **Releases:** a version tag `vX.Y.Z` builds the Windows ZIP on GitHub Actions (`release.yml`) and attaches it to
-  the release; the macOS app is built locally with `scripts/build_macos.sh`. Both run `--selftest`.
+  the release; the macOS app is built locally with `scripts/build_macos.sh`. Both run `--selftest`. After uploading the macOS DMG, run `gh workflow run pages.yml` so the website links the new downloads
+  (releases created with `GITHUB_TOKEN` do not trigger it).
 - Original data are immutable; filters only create new arrays. Archive schema changes need a migration
   (`SCHEMA_VERSION` in `archive/store.py`).
 

@@ -6,6 +6,11 @@ the development history; the code of those versions still reports `0.1.0.dev0` a
 
 ## [Unreleased]
 
+### Added
+- Project website on GitHub Pages (https://cgdd-code.github.io/checkmate-pulsbit-ecg/), English and German: features with screenshots, device and
+  protocol findings with verification, third-party components, notes on experimental status, vibe coding, unsigned
+  builds and an FAQ. Built from `site/index.template.html` by `tools/make_site.py` (`.github/workflows/pages.yml`).
+
 ### Documentation
 - First hardware test on **Windows 11** with the Checkme Plus (`protocol/05` §13): USB (hidapi) and Bluetooth (bleak/WinRT)
   work in the scripts, the CLI and the GUI. Bluetooth needs no pairing on Windows either (H20 closed for Windows), and

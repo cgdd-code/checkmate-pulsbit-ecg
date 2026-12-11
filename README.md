@@ -11,6 +11,8 @@ exports them in open formats and prints reports for the doctor.
 
 ![Main window with calendar, recording list, automatic analysis and ECG on millimetre paper](docs/images/en/main.png)
 
+<img src="docs/images/device.svg" align="right" width="200" alt="Drawing of the Checkme Plus">
+
 **Supported device:** only the **Checkme Plus** (USB device type 53, shown as “Pulsebit EX” by the vendor’s Windows app;
 Bluetooth name `Pulsebit NNNN`; tested with firmware V2.2). Other Checkme or Pulsebit models are not supported.
 

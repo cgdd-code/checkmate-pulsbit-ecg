@@ -11,6 +11,8 @@ Formaten exportiert und als Arztbericht druckt.
 
 ![Hauptfenster mit Kalender, Aufnahmeliste, automatischer Analyse und EKG auf Millimeterpapier](docs/images/de/main.png)
 
+<img src="docs/images/device.svg" align="right" width="200" alt="Zeichnung des Checkme Plus">
+
 **Unterstütztes Gerät:** nur das **Checkme Plus** (USB-Gerätetyp 53, in der Windows-App des Herstellers „Pulsebit EX“;
 Bluetooth-Name `Pulsebit NNNN`; getestet mit Firmware V2.2). Andere Checkme- oder Pulsebit-Modelle werden nicht unterstützt.
 

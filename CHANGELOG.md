@@ -4,6 +4,14 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.8.1] – 2026-12-11
+
+### Added
+- Details above the ECG can be collapsed (arrow, Ctrl+I) to one line: date, person, duration, HR, QRS, QTc, device
+  finding, analysis hint, note. Remembered.
+- Program icon (window, Windows .exe, macOS app) and a drawing of the supported device in READMEs and user guide
+  (own drawing, no vendor logo). Sources `packaging/icon.svg`, `docs/images/device.svg`; `tools/make_icons.py`.
+
 ## [0.8.0] – 2026-12-10
 
 ### Added

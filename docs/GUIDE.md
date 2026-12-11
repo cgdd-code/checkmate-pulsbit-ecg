@@ -25,7 +25,7 @@ The main window has four areas:
 | **Toolbar** (top) | read the device, report, export, analysis, trend, large ECG view, persons, settings, help, about |
 | **Selection** (left) | filter by person and period; **calendar** to pick single days |
 | **List** (right) | the recordings that match the selection, newest last; device values and device finding |
-| **ECG area** (bottom) | filter and paper settings, details, automatic analysis; tabs ECG / median beat / rhythm |
+| **ECG area** (bottom) | filter and paper settings, details, automatic analysis (collapsible); tabs ECG / median beat / rhythm |
 
 The divider between list and ECG area can be dragged. All data are kept in a local archive on your computer; nothing is
 sent anywhere.
@@ -76,6 +76,12 @@ USB uses the Python package `hidapi`, which brings its own library; Homebrew’s
   archive of the predecessor version (“ekg-archiv”) is copied over automatically; the old folder is left untouched.
 
 ## 4. Reading the device
+
+![Drawing of the Checkme Plus](images/device.png)
+
+**Supported device:** only the **Checkme Plus** – the hand-held single-lead ECG with a colour display, a round thumb
+electrode on the right and an on/off button above it (USB device type 53, Bluetooth name `Pulsebit NNNN`). Other
+Checkme or Pulsebit models are not supported.
 
 The program only **reads** from the device. The single exception is setting the device clock, and only if you confirm
 it. Recordings already in the archive are skipped, so you can read as often as you like.
@@ -140,6 +146,9 @@ After reading, new recordings are analysed automatically (can be switched off un
   remembered and also used for PDF reports.
 - **Caliper:** drag on the ECG with the mouse. The line shows the time (ms) and the resulting rate (/min) – e.g. from
   one R peak to the next – and the voltage difference (mV). A click or Esc removes it.
+- **Details on/off:** the small arrow left of the details (Ctrl+I) collapses device values and analysis into a
+  single line with date, person, duration, heart rate, QRS, QTc, device finding, analysis hint and note. Hover over it
+  to see the whole line. The setting is remembered.
 - Above the paper, the **overview strip** shows the whole recording; the blue frame is the visible part, a click jumps
   there (useful for 5-minute recordings).
 - **Fit to window width** (default) uses the full width; switch it off to use the **Zoom** slider (100 % ≈ real size).
@@ -276,6 +285,7 @@ On macOS use Cmd instead of Ctrl.
 | Ctrl+L | large ECG view on/off |
 | Ctrl+T | trend |
 | Ctrl+N | note for the selected recording |
+| Ctrl+I | details on/off |
 | Esc | remove caliper |
 | Alt+← / Alt+→ | previous / next recording |
 | Ctrl+P | report (PDF) |

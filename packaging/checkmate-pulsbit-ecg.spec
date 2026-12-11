@@ -30,6 +30,8 @@ a = Analysis(  # noqa: F821
     # Übersetzungen liegen neben dem Paket (gui/app.py: I18N_DIR).
     # Lizenzhinweise der Fremdkomponenten (Über-Dialog verlinkt THIRD_PARTY_NOTICES.md)
     datas=[(str(PKG / "i18n" / "*.qm"), "checkmate_pulsbit_ecg/i18n"),
+           (str(PKG / "gui" / "icon.png"), "checkmate_pulsbit_ecg/gui"),
+           (str(ROOT / "docs" / "images" / "device.png"), "docs/images"),
            (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."), (str(ROOT / "LICENSE"), "."),
            *[(str(ROOT / "docs" / f), "docs") for f in ("GUIDE.md", "ANLEITUNG.md", "validation.md")],
            *[(str(d / "*.png"), f"docs/images/{d.name}") for d in sorted((ROOT / "docs" / "images").iterdir())
@@ -74,6 +76,7 @@ exe = EXE(  # noqa: F821
     target_arch=None,  # Architektur der Build-Maschine
     codesign_identity=None,  # macOS: Ad-hoc-Signatur
     version=version_file,
+    icon=str(ROOT / "packaging" / "icon.ico"),  # Windows: Icon der .exe (macOS: BUNDLE unten)
 )
 coll = COLLECT(exe, a.binaries, a.datas, name=APP_NAME)  # noqa: F821
 
@@ -81,7 +84,7 @@ if MAC:
     app = BUNDLE(  # noqa: F821
         coll,
         name=f"{APP_NAME}.app",
-        icon=None,
+        icon=str(ROOT / "packaging" / "icon.icns"),
         bundle_identifier="io.github.cgdd-code.checkmate-pulsbit-ecg",
         version=VERSION,
         info_plist={

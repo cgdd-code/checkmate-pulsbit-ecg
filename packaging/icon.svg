@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#2f6fb5"/>
+<stop offset="1" stop-color="#173f73"/>
+</linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#dde5ef"/>
+</linearGradient>
+</defs>
+<rect x="40" y="40" width="944" height="944" rx="210" fill="url(#bg)"/>
+<g transform="translate(46,43) scale(1.55)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M100,135 H492 A38,38 0 0 1 530,173 V300 C548,304 566,330 566,362 C566,396 548,420 530,424 V432 A38,38 0 0 1 492,470 H100 C80,470 62,470 52,460 C40,448 35,430 35,410 V195 C35,175 40,157 52,145 C62,135 80,135 100,135 Z" fill="url(#body)" stroke="#0e2a4f" stroke-width="9"/>
+<rect x="68" y="172" width="393" height="261" rx="16" fill="#0e2a4f"/>
+<rect x="84" y="186" width="361" height="233" rx="6" fill="#10233b"/>
+<path d="M96,320 H170 L186,300 L200,320 H222 L236,232 L254,374 L270,320 H306 L326,288 L346,320 H433" fill="none" stroke="#ff5d6c" stroke-width="13"/>
+<rect x="477" y="204" width="32" height="82" rx="16" fill="#0e2a4f"/>
+<circle cx="508" cy="362" r="38" fill="#c3ccd8" stroke="#0e2a4f" stroke-width="8"/>
+</g>
+</svg>

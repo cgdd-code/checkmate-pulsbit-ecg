@@ -25,7 +25,7 @@ Das Hauptfenster hat vier Bereiche:
 | **Werkzeugleiste** (oben) | Gerät auslesen, Bericht, Export, Analyse, Verlauf, große EKG-Ansicht, Personen, Einstellungen, Hilfe, Über |
 | **Auswahl** (links) | nach Person und Zeitraum filtern; **Kalender** zum Auswählen einzelner Tage |
 | **Liste** (rechts) | die Aufnahmen zur Auswahl, älteste zuerst; Messwerte und Befund des Geräts |
-| **EKG-Bereich** (unten) | Filter- und Papier-Einstellungen, Angaben, automatische Analyse; Reiter EKG / Mittelwertschlag / Rhythmus |
+| **EKG-Bereich** (unten) | Filter- und Papier-Einstellungen, Angaben, automatische Analyse (einklappbar); Reiter EKG / Mittelwertschlag / Rhythmus |
 
 Die Trennlinie zwischen Liste und EKG-Bereich lässt sich verschieben. Alle Daten liegen in einem lokalen Archiv auf
 Ihrem Rechner; nichts wird irgendwohin gesendet.
@@ -77,6 +77,12 @@ Für USB bringt das Python-Paket `hidapi` seine eigene Bibliothek mit; `hidapi` 
   Ein Archiv der Vorgängerversion („ekg-archiv“) wird automatisch übernommen (kopiert); der alte Ordner bleibt unverändert.
 
 ## 4. Gerät auslesen
+
+![Zeichnung des Checkme Plus](images/device.png)
+
+**Unterstütztes Gerät:** nur das **Checkme Plus** – das Hand-EKG mit Farbdisplay, runder Daumen-Elektrode rechts und
+Ein/Aus-Taste darüber (USB-Gerätetyp 53, Bluetooth-Name `Pulsebit NNNN`). Andere Checkme- oder Pulsebit-Modelle werden
+nicht unterstützt.
 
 Das Programm **liest** nur vom Gerät. Einzige Ausnahme ist das Stellen der Geräteuhr, und nur nach Ihrer Bestätigung.
 Aufnahmen, die schon im Archiv sind, werden übersprungen – Sie können also beliebig oft auslesen.
@@ -143,6 +149,9 @@ Nach dem Auslesen werden neue Aufnahmen automatisch analysiert (abschaltbar unte
   bleibt erhalten und gilt auch für PDF-Berichte.
 - **Messzirkel:** mit der Maus auf dem EKG ziehen. Die Linie zeigt die Zeit (ms) und die daraus folgende Frequenz
   (/min) – z. B. von einer R-Zacke zur nächsten – sowie den Spannungsunterschied (mV). Klick oder Esc entfernt ihn.
+- **Angaben ein/aus:** Der kleine Pfeil links neben den Angaben (Strg+I) klappt Gerätewerte und Analyse zu einer
+  Zeile zusammen: Datum, Person, Dauer, Herzfrequenz, QRS, QTc, Gerätebefund, Analyse-Hinweis und Notiz. Mit der Maus
+  darüber erscheint die ganze Zeile. Die Einstellung bleibt erhalten.
 - Über dem Papier zeigt die **Übersichtszeile** die ganze Aufnahme; der blaue Rahmen ist der sichtbare Teil, ein
   Klick springt dorthin (praktisch bei 5-Minuten-Aufnahmen).
 - **An Fensterbreite anpassen** (Standard) nutzt die volle Breite; ausgeschaltet gilt der **Zoom**-Regler
@@ -283,6 +292,7 @@ Unter macOS Cmd statt Strg.
 | Strg+L | große EKG-Ansicht ein/aus |
 | Strg+T | Verlauf |
 | Strg+N | Notiz zur gewählten Aufnahme |
+| Strg+I | Angaben ein/aus |
 | Esc | Messzirkel entfernen |
 | Alt+← / Alt+→ | vorherige / nächste Aufnahme |
 | Strg+P | Bericht (PDF) |

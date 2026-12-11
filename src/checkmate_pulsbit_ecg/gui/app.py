@@ -51,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_ID)
+    from PySide6.QtGui import QIcon
+
+    app.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.png"))))  # Fenster/Taskleiste (auch aus dem Quellcode)
     settings = QSettings(APP_ID, APP_ID)
     migrate_legacy_settings(settings)
     install_translators(app, settings.value("language", "") or "")

@@ -65,5 +65,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload "${{ github.ref_name }}" "${{ steps.zip.outputs.zip }}" --clobber
           } else {
-            gh release create "${{ github.ref_name }}" "${{ steps.zip.outputs.zip }}" --title "Checkmate Pulsbit ECG ${{ steps.ver.outputs.version }}" --notes-file notes.md --prerelease
+            gh release create "${{ github.ref_name }}" "${{ steps.zip.outputs.zip }}" --title "Checkmate Pulsbit ECG ${{ steps.ver.outputs.version }}" --notes-file notes.md --latest
           }

@@ -234,7 +234,9 @@ quality is insufficient, no rhythm hints are given – record again with good el
 | No rhythm abnormality detected | none of the above in this recording |
 
 **Limits:** a single lead from hand electrodes is not a 12-lead ECG. Intervals (QRS, QT, PR) from NeuroKit2 are
-uncertain with hand electrodes – compare them with the device values. Heart rate variability from 30-s recordings is
+uncertain with hand electrodes – compare them with the device values. Each beat’s boundaries are checked for
+plausibility; if too few beats are plausible or the QRS widths vary too much, NeuroKit2 shows **no** intervals (“–”)
+rather than a wrong number. Against hand-annotated reference data its QRS width is on average about 20 ms off. Heart rate variability from 30-s recordings is
 only indicative. On the public PhysioNet databases the own engine found 99 % of the beats and recognised 95 % of the
 atrial-fibrillation sections, but also flagged 16 % of non-AF sections – see [validation](validation.md). A hint is
 a reason to show the recording to a doctor, not a result.

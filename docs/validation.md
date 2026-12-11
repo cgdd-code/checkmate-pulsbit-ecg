@@ -31,6 +31,28 @@ Abschnitte 30 s, Datensätze: 23 (alle), Laufzeit 2078 s
 | Checkmate Basic 1.0.0 | 2816 | 3.66 % | 95.23 % | 83.71 % | 78.66 % |
 | NeuroKit2 0.3.0+adapter1 | 2816 | 28.34 % | 94.87 % | 80.46 % | 71.26 % |
 
+### qtdb – 2026-12-11 (Intervalle, NeuroKit2)
+
+QT Database (Laguna et al. 1997), 250 Hz, manuelle Abgrenzung `q1c`, Kanal 1, 30-s-Abschnitt um die annotierten
+Schläge; je Aufnahme Median gegen Median. Laufzeit 81 s.
+
+| Engine | Wert | Aufnahmen mit Wert | Abweichung (Mittel) | mittlerer Fehler | Fehler > 40 ms |
+|---|---|---|---|---|---|
+| NeuroKit2 0.3.0+adapter1 (dwt) | QRS | 90 / 103 | +82.4 ms | 87.2 ms | 66 |
+| NeuroKit2 0.3.0+adapter1 (dwt) | QT | 88 / 101 | +26.2 ms | 85.3 ms | 60 |
+| NeuroKit2 0.3.0+adapter1 (dwt) | PR | 96 / 97 | −78.7 ms | 82.0 ms | 72 |
+| NeuroKit2 0.3.0+adapter2 | QRS | 84 / 103 | −21.3 ms | 22.7 ms | 11 |
+| NeuroKit2 0.3.0+adapter2 | QT | 80 / 101 | −11.6 ms | 32.4 ms | 19 |
+| NeuroKit2 0.3.0+adapter2 | PR | 78 / 97 | −10.8 ms | 21.4 ms | 9 |
+
+- Adapter 1 nutzte die Abgrenzung „dwt“: Bei 250 Hz lag der QRS-Beginn oft in der P-Welle (R-Beginn vor P-Ende),
+  daher QRS und QT zu lang, PR zu kurz. Aufgefallen an einer Geräteaufnahme: Gerät QRS 95 ms, NeuroKit2 168 ms.
+- Adapter 2 nutzt „prominence“ und prüft jede Schlaggrenze (QRS 40–200 ms, höchstens 120 ms von der R-Zacke, R-Beginn
+  nach P-Ende); bei weniger als 50 % plausiblen Schlägen oder einer QRS-Streuung (IQR) über 40 ms gibt es keine
+  Intervalle. Die QRS-Breite wird im Mittel etwa 20 ms zu schmal gemessen. An der genannten Geräteaufnahme: QRS 92 ms,
+  QT 384 ms (Gerät 95 / 385 ms).
+- Die R-Zacken-Erkennung ist unverändert; die Zahlen für mitdb und afdb gelten weiter.
+
 ### Einordnung (0.6.0)
 
 - R-Zacken: Die eigene Engine erreicht auf MIT-BIH je rund 99 % Se und PPV in 30-s-Abschnitten; schwierig sind

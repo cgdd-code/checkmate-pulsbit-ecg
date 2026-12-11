@@ -4,6 +4,19 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 [Semantic Versioning](https://semver.org/) (`0.x` = experimental). Versions up to 0.4.0 were tagged retroactively on
 the development history; the code of those versions still reports `0.1.0.dev0` and the working title “EKG-Archiv”.
 
+## [0.8.2] – 2026-12-11
+
+### Fixed
+- **NeuroKit2 intervals (QRS, QT, QTc, PR) were systematically wrong** (adapter 1, delineation “dwt”: QRS on
+  average +82 ms too wide on the PhysioNet QT Database; noticed on a device recording with QRS 95 ms vs. 168 ms).
+  Adapter 2 uses the “prominence” delineation, checks every beat boundary for plausibility and gives no intervals
+  rather than wrong ones (QTDB: QRS mean error 23 ms). Engine version `…+adapter2`; please re-run **Analyse …**.
+- “Skip recordings that already have a result” now only counts results of the current engine version, so outdated
+  results are recalculated (GUI and CLI).
+
+### Added
+- `tools/validate_engines.py --db qtdb`: QRS/QT/PR against the manual annotations of the QT Database.
+
 ## [0.8.1] – 2026-12-11
 
 ### Added

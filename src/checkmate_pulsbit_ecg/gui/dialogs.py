@@ -152,7 +152,7 @@ class AnalysisDialog(QDialog):
             sl.addWidget(rb)
         (self.scope.button(0) if n_selected else self.scope.button(1) if n_shown else self.scope.button(2)).setChecked(True)
         form.addRow(self.tr("Recordings:"), scope_box)
-        self.only_missing = QCheckBox(self.tr("Skip recordings that already have a result of this engine"))
+        self.only_missing = QCheckBox(self.tr("Skip recordings that already have a result of this engine version"))
         self.only_missing.setChecked(True)
         form.addRow("", self.only_missing)
         lay.addLayout(form)

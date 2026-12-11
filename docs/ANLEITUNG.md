@@ -239,7 +239,10 @@ Rauschen). Reicht die Qualität nicht, gibt es keine Rhythmus-Hinweise – dann 
 | Keine Rhythmusauffälligkeit erkannt | nichts von oben in dieser Aufnahme |
 
 **Grenzen:** Eine Ableitung mit Handelektroden ist kein 12-Kanal-EKG. Die Intervalle (QRS, QT, PR) von NeuroKit2 sind
-bei Handelektroden unsicher – mit den Gerätewerten vergleichen. Herzfrequenzvariabilität aus 30-s-Aufnahmen ist nur
+bei Handelektroden unsicher – mit den Gerätewerten vergleichen. Die Grenzen jedes Schlags werden auf Plausibilität
+geprüft; sind zu wenige Schläge plausibel oder streuen die QRS-Breiten zu stark, zeigt NeuroKit2 **keine** Intervalle
+(„–“) statt einer falschen Zahl. Gegenüber von Hand abgegrenzten Referenzdaten liegt die QRS-Breite im Mittel etwa
+20 ms daneben. Herzfrequenzvariabilität aus 30-s-Aufnahmen ist nur
 orientierend. In den öffentlichen PhysioNet-Datenbanken fand die eigene Engine 99 % der Schläge und erkannte 95 % der
 Abschnitte mit Vorhofflimmern, meldete aber auch 16 % der Abschnitte ohne Vorhofflimmern – siehe
 [Validierung](validation.md). Ein Hinweis ist ein Anlass, die Aufnahme einer Ärztin oder einem Arzt zu zeigen, kein

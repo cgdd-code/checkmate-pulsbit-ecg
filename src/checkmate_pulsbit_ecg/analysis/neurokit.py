@@ -2,6 +2,11 @@
 
 Die Rhythmus-Hinweise nutzen dieselben Regeln wie die eigene Engine (``rr.py``), damit Unterschiede nur aus der
 Schlagerkennung kommen. Die Intervalle (QRS, QT, PR) sind bei Handelektroden unsicher: Vergleichswerte zum Gerät.
+
+Abgrenzung (Adapter 2): Verfahren „prominence“ statt „dwt“. „dwt“ setzte bei 250 Hz den QRS-Beginn oft in die P-Welle
+(QTDB, 103 Aufnahmen: QRS im Mittel +82 ms zu breit). Jede Schlaggrenze wird auf Plausibilität geprüft; streuen die
+QRS-Breiten zu stark oder sind zu wenige Schläge plausibel, gibt die Engine QRS/QT/PR gar nicht aus (``None``) statt
+einer falschen Zahl. Prüfung: ``tools/validate_engines.py --db qtdb``.
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ from .base import AnalysisInput, AnalysisResult, Quality
 from .builtin import assess_quality, qrs_polarity
 from .rr import RhythmParams, metrics_and_hints
 
-ADAPTER_VERSION = "1"  # Version dieses Adapters; die Engine-Version enthält zusätzlich die NeuroKit2-Version
+ADAPTER_VERSION = "2"  # Version dieses Adapters; die Engine-Version enthält zusätzlich die NeuroKit2-Version
 
 _WAVE_KEYS = ("ECG_P_Onsets", "ECG_P_Peaks", "ECG_P_Offsets", "ECG_Q_Peaks", "ECG_R_Onsets", "ECG_R_Offsets",
               "ECG_S_Peaks", "ECG_T_Onsets", "ECG_T_Peaks", "ECG_T_Offsets")
@@ -30,9 +35,56 @@ def _ints(values) -> list[int | None]:
     return [None if v is None or (isinstance(v, float) and np.isnan(v)) else int(v) for v in values]
 
 
-def _median_ms(a: list[int | None], b: list[int | None], fs: float) -> float | None:
-    d = [(y - x) / fs * 1000 for x, y in zip(a, b) if x is not None and y is not None and y > x]
-    return round(float(np.median(d)), 1) if d else None
+# Plausibilität je Schlag (ms) und für die ganze Aufnahme
+QRS_MS = (40.0, 200.0)  # QRS-Breite
+R_SIDE_MS = 120.0  # QRS-Beginn bzw. -Ende höchstens so weit von der R-Zacke entfernt
+QT_MS = (200.0, 650.0)
+PR_MS = (60.0, 350.0)
+MIN_VALID_SHARE = 0.5  # mindestens so viele Schläge mit plausibler QRS-Abgrenzung
+MAX_QRS_IQR_MS = 40.0  # größere Streuung der QRS-Breite = Abgrenzung unzuverlässig
+
+
+def _arr(waves: dict, key: str, n: int) -> np.ndarray:
+    v = [np.nan if x is None else float(x) for x in waves.get(key, [])][:n]
+    return np.array(v + [np.nan] * (n - len(v)))
+
+
+def intervals(waves: dict, beats, fs: float) -> tuple[dict, dict]:
+    """QRS/QT/PR (Median der plausiblen Schläge) und bereinigte Wellenpunkte.
+
+    Unplausible Grenzen (R-Beginn vor P-Ende oder weit von der R-Zacke, Breite außerhalb der Grenzen) werden je Schlag
+    verworfen und in den gespeicherten Wellenpunkten auf ``None`` gesetzt. Sind weniger als die Hälfte der Schläge
+    plausibel oder streuen die QRS-Breiten zu stark, sind alle drei Intervalle ``None``.
+    """
+    b = np.asarray(beats, dtype=float)
+    n = len(b)
+    ms = 1000.0 / fs
+    on, off = _arr(waves, "r_onsets", n), _arr(waves, "r_offsets", n)
+    p_on, p_off, t_off = _arr(waves, "p_onsets", n), _arr(waves, "p_offsets", n), _arr(waves, "t_offsets", n)
+    with np.errstate(invalid="ignore"):
+        qrs = (off - on) * ms
+        ok = ((on < b) & (off > b) & ((b - on) * ms <= R_SIDE_MS) & ((off - b) * ms <= R_SIDE_MS)
+              & (qrs >= QRS_MS[0]) & (qrs <= QRS_MS[1]) & ~(p_off > on))
+        qt = (t_off - on) * ms
+        ok_qt = ok & (t_off > off) & (qt >= QT_MS[0]) & (qt <= QT_MS[1])
+        pr = (on - p_on) * ms
+        ok_pr = ok & (p_on < on) & (pr >= PR_MS[0]) & (pr <= PR_MS[1])
+    valid = int(ok.sum())
+    out = {"qrs_ms": None, "qt_ms": None, "pr_ms": None,
+           "intervals_valid_pct": round(100 * valid / n, 1) if n else None}
+    if n and valid >= max(3, MIN_VALID_SHARE * n):
+        q25, q75 = np.percentile(qrs[ok], [25, 75])
+        if q75 - q25 <= MAX_QRS_IQR_MS:
+            out["qrs_ms"] = round(float(np.median(qrs[ok])), 1)
+            if ok_qt.sum() >= 3:
+                out["qt_ms"] = round(float(np.median(qt[ok_qt])), 1)
+            if ok_pr.sum() >= 3:
+                out["pr_ms"] = round(float(np.median(pr[ok_pr])), 1)
+    cleaned = dict(waves)
+    for key in ("r_onsets", "r_offsets"):  # unplausible QRS-Grenzen nicht anzeigen
+        if key in cleaned:
+            cleaned[key] = [v if i < n and ok[i] else None for i, v in enumerate(cleaned[key])]
+    return out, cleaned
 
 
 class NeuroKitEngine:
@@ -66,7 +118,10 @@ class NeuroKitEngine:
     def params(self) -> dict:
         return {"clean": "neurokit", "peaks": "neurokit", "quality": "template correlation + noise (as checkmate-basic) + zhao2018 fuzzy",
                 "delineate_input": "cleaned, QRS polarity corrected",
-                "delineate": "dwt", "rhythm": self.rhythm.to_dict()}
+                "delineate": "prominence",
+                "intervals": {"qrs_ms": QRS_MS, "r_side_ms": R_SIDE_MS, "qt_ms": QT_MS, "pr_ms": PR_MS,
+                              "min_valid_share": MIN_VALID_SHARE, "max_qrs_iqr_ms": MAX_QRS_IQR_MS},
+                "rhythm": self.rhythm.to_dict()}
 
     def analyze(self, inp: AnalysisInput) -> AnalysisResult:
         nk = _nk()
@@ -93,19 +148,18 @@ class NeuroKitEngine:
             waves: dict[str, list[int | None]] = {}
             if len(beats) >= 5:
                 try:
-                    _, w = nk.ecg_delineate(polarity * clean, rpeaks=beats, sampling_rate=fs, method="dwt")
+                    _, w = nk.ecg_delineate(polarity * clean, rpeaks=beats, sampling_rate=fs, method="prominence")
                     waves = {k.removeprefix("ECG_").lower(): _ints(w[k]) for k in _WAVE_KEYS if k in w}
                 except Exception:  # noqa: BLE001
                     waves = {}
         if waves:
-            qrs = _median_ms(waves.get("r_onsets", []), waves.get("r_offsets", []), fs)
-            qt = _median_ms(waves.get("r_onsets", []), waves.get("t_offsets", []), fs)
-            pr = _median_ms(waves.get("p_onsets", []), waves.get("r_onsets", []), fs)
+            iv, waves = intervals(waves, beats, fs)
+            qt = iv["qt_ms"]
             rr_s = (metrics.get("rr_mean_ms") or 0) / 1000
             p_found = waves.get("p_peaks", [])
             metrics.update({
-                "qrs_ms": qrs, "qt_ms": qt, "pr_ms": pr,
-                "qtc_bazett_ms": round(qt / np.sqrt(rr_s), 1) if qt and rr_s > 0 else None,
+                **iv,
+                "qtc_bazett_ms": round(float(qt / np.sqrt(rr_s)), 1) if qt and rr_s > 0 else None,
                 "p_wave_detected_pct": round(100 * sum(v is not None for v in p_found) / len(p_found), 1)
                 if p_found else None,
             })

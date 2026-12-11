@@ -537,9 +537,14 @@ class Archive:
             out.setdefault(uid, set()).update(h["code"] for h in json.loads(js).get("hints", []))
         return out
 
-    def analyzed_engines(self) -> dict[str, set[str]]:
-        """record_uuid → Engines mit Ergebnis (für die Listenansicht)."""
+    def analyzed_engines(self, versions: dict[str, str] | None = None) -> dict[str, set[str]]:
+        """record_uuid → Engines mit Ergebnis.
+
+        Mit ``versions`` (Engine → aktuelle Version) zählen nur Ergebnisse dieser Version; Ergebnisse älterer
+        Engine-Versionen gelten dann als fehlend und werden beim „Überspringen“ neu berechnet.
+        """
         out: dict[str, set[str]] = {}
-        for r in self.db.execute("SELECT DISTINCT record_uuid, engine FROM analysis"):
-            out.setdefault(r[0], set()).add(r[1])
+        for r in self.db.execute("SELECT DISTINCT record_uuid, engine, engine_version FROM analysis"):
+            if versions is None or versions.get(r[1]) == r[2]:
+                out.setdefault(r[0], set()).add(r[1])
         return out

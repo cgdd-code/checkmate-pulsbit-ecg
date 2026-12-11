@@ -195,7 +195,7 @@ def _analyze(archive: Archive, args) -> int:
         if not ok:
             _p(f"Engine {k} nicht verfügbar: {reason}")
             return 2
-    have = archive.analyzed_engines()
+    have = archive.analyzed_engines({k: registry.engine(k).version for k in keys})  # ältere Versionen neu
     n = 0
     for r in rows:
         u = r["record_uuid"]

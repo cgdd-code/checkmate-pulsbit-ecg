@@ -668,7 +668,9 @@ class MainWindow(QMainWindow):
             return
         targets = {"selected": sel, "shown": shown, "all": all_}[dlg.scope_key()]
         if dlg.only_missing.isChecked():
-            have = self.archive.analyzed_engines()
+            from ..analysis import registry
+
+            have = self.archive.analyzed_engines({k: registry.engine(k).version for k in keys})
             targets = [u for u in targets if not set(keys) <= have.get(u, set())]
         self.run_analysis(targets, keys)
 

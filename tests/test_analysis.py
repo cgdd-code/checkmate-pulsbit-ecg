@@ -166,3 +166,36 @@ def test_hint_codes_from_latest_result(tmp_path):
 
 def _result(engine, version="1", hints=(), created="2026-01-01T00:00:00"):
     return AnalysisResult(engine, engine, version, {}, Quality(True), hints=list(hints), created_at=created)
+
+
+def test_analyzed_engines_counts_only_current_version(tmp_path):
+    a, uuid = _archive_with_one(tmp_path)
+    a.save_analysis(uuid, _result("x", version="1"))
+    assert a.analyzed_engines() == {uuid: {"x"}}
+    assert a.analyzed_engines({"x": "1"}) == {uuid: {"x"}}
+    assert a.analyzed_engines({"x": "2"}) == {}  # ältere Version: wird beim Überspringen neu berechnet
+    a.close()
+
+
+def _waves(beats, on, off, p_off, p_on, t_off):
+    return {"r_onsets": [b - on for b in beats], "r_offsets": [b + off for b in beats],
+            "p_offsets": [b - p_off for b in beats], "p_onsets": [b - p_on for b in beats],
+            "t_offsets": [b + t_off for b in beats]}
+
+
+def test_intervals_plausible_and_withheld():
+    from checkmate_pulsbit_ecg.analysis.neurokit import intervals
+
+    beats = list(range(200, 7000, 200))
+    # schmaler QRS: 10 + 12 Samples = 88 ms, QT (10 + 90) = 400 ms, PR (40 - 10) = 120 ms
+    iv, w = intervals(_waves(beats, 10, 12, 20, 40, 90), beats, 250.0)
+    assert iv["qrs_ms"] == 88.0 and iv["qt_ms"] == 400.0 and iv["pr_ms"] == 120.0
+    assert iv["intervals_valid_pct"] == 100.0 and w["r_onsets"][0] == 190
+    # R-Beginn vor dem P-Ende (wie im Problemfall): Intervalle werden nicht ausgegeben
+    iv, w = intervals(_waves(beats, 25, 15, 20, 40, 90), beats, 250.0)
+    assert iv["qrs_ms"] is None and iv["qt_ms"] is None and iv["pr_ms"] is None
+    assert iv["intervals_valid_pct"] == 0.0 and w["r_onsets"][0] is None
+    # stark streuende Breiten: ebenfalls keine Angabe
+    wild = _waves(beats, 10, 12, 20, 40, 90)
+    wild["r_offsets"] = [b + (12 if i % 2 else 26) for i, b in enumerate(beats)]
+    assert intervals(wild, beats, 250.0)[0]["qrs_ms"] is None

@@ -93,8 +93,8 @@
     </message>
     <message>
         <location filename="../gui/dialogs.py" line="155"/>
-        <source>Skip recordings that already have a result of this engine</source>
-        <translation>Aufnahmen überspringen, für die diese Engine schon ein Ergebnis hat</translation>
+        <source>Skip recordings that already have a result of this engine version</source>
+        <translation>Aufnahmen überspringen, die schon ein Ergebnis dieser Engine-Version haben</translation>
     </message>
     <message>
         <location filename="../gui/dialogs.py" line="159"/>
@@ -358,7 +358,7 @@
     </message>
     <message>
         <location filename="../gui/main_window.py" line="66"/>
-        <location filename="../gui/main_window.py" line="791"/>
+        <location filename="../gui/main_window.py" line="793"/>
         <source>Analyse …</source>
         <translation>Analyse …</translation>
     </message>
@@ -555,7 +555,7 @@
     </message>
     <message>
         <location filename="../gui/main_window.py" line="264"/>
-        <location filename="../gui/main_window.py" line="787"/>
+        <location filename="../gui/main_window.py" line="789"/>
         <source>Note …</source>
         <translation>Notiz …</translation>
     </message>
@@ -601,7 +601,7 @@
     </message>
     <message>
         <location filename="../gui/main_window.py" line="418"/>
-        <location filename="../gui/main_window.py" line="784"/>
+        <location filename="../gui/main_window.py" line="786"/>
         <source>(not assigned)</source>
         <translation>(nicht zugeordnet)</translation>
     </message>
@@ -683,12 +683,12 @@
         <translation>Herzfrequenzvariabilität aus weniger als 60 s ist nur orientierend.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="685"/>
+        <location filename="../gui/main_window.py" line="687"/>
         <source>Device clock</source>
         <translation>Geräteuhr</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="686"/>
+        <location filename="../gui/main_window.py" line="688"/>
         <source>Also set the device clock to this computer&apos;s time?
 
 This is the only command that writes to the device.</source>
@@ -697,74 +697,74 @@ This is the only command that writes to the device.</source>
 Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="699"/>
-        <location filename="../gui/main_window.py" line="727"/>
+        <location filename="../gui/main_window.py" line="701"/>
+        <location filename="../gui/main_window.py" line="729"/>
         <source>Read device</source>
         <translation>Gerät auslesen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="699"/>
+        <location filename="../gui/main_window.py" line="701"/>
         <source>Reading failed:</source>
         <translation>Auslesen fehlgeschlagen:</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="704"/>
+        <location filename="../gui/main_window.py" line="706"/>
         <source>New recordings: %1</source>
         <translation>Neue Aufnahmen: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="705"/>
+        <location filename="../gui/main_window.py" line="707"/>
         <source>Already in archive: %1</source>
         <translation>Bereits im Archiv: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="708"/>
+        <location filename="../gui/main_window.py" line="710"/>
         <source>Not retrievable: %1</source>
         <translation>Nicht abrufbar: %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="710"/>
+        <location filename="../gui/main_window.py" line="712"/>
         <source>Conflicts (same recording, different content – nothing overwritten): %1</source>
         <translation>Konflikte (gleiche Aufnahme, anderer Inhalt – nichts überschrieben): %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="717"/>
+        <location filename="../gui/main_window.py" line="719"/>
         <source>Device memory: %1 of %2 recordings used.</source>
         <translation>Gerätespeicher: %1 von %2 Aufnahmen belegt.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="720"/>
+        <location filename="../gui/main_window.py" line="722"/>
         <source>Recordings from single-user mode are not assigned to a person yet. Select them and use the context menu to assign them.</source>
         <translation>Aufnahmen aus dem Ein-Benutzer-Betrieb sind noch keiner Person zugeordnet. Markieren Sie sie und ordnen Sie sie über das Kontextmenü zu.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="748"/>
-        <location filename="../gui/main_window.py" line="753"/>
+        <location filename="../gui/main_window.py" line="750"/>
+        <location filename="../gui/main_window.py" line="755"/>
         <source>Report</source>
         <translation>Bericht</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="753"/>
+        <location filename="../gui/main_window.py" line="755"/>
         <source>Report saved:
 %1</source>
         <translation>Bericht gespeichert:
 %1</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="770"/>
         <location filename="../gui/main_window.py" line="772"/>
+        <location filename="../gui/main_window.py" line="774"/>
         <source>Export</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="772"/>
+        <location filename="../gui/main_window.py" line="774"/>
         <source>%1 recordings exported to
 %2</source>
         <translation>%1 Aufnahmen exportiert nach
 %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../gui/main_window.py" line="780"/>
+        <location filename="../gui/main_window.py" line="782"/>
         <source>Assign %n recording(s) to</source>
         <translation>
             <numerusform>%n Aufnahme zuordnen zu</numerusform>
@@ -772,47 +772,47 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="786"/>
+        <location filename="../gui/main_window.py" line="788"/>
         <source>Assignment history …</source>
         <translation>Zuordnungshistorie …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="789"/>
+        <location filename="../gui/main_window.py" line="791"/>
         <source>Compare …</source>
         <translation>Vergleichen …</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="819"/>
+        <location filename="../gui/main_window.py" line="821"/>
         <source>Compare</source>
         <translation>Vergleichen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="819"/>
+        <location filename="../gui/main_window.py" line="821"/>
         <source>Select two recordings in the list.</source>
         <translation>Bitte zwei Aufnahmen in der Liste markieren.</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="838"/>
+        <location filename="../gui/main_window.py" line="840"/>
         <source>Assign</source>
         <translation>Zuordnen</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="838"/>
+        <location filename="../gui/main_window.py" line="840"/>
         <source>Reason (optional):</source>
         <translation>Begründung (optional):</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="846"/>
+        <location filename="../gui/main_window.py" line="848"/>
         <source>device</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="846"/>
+        <location filename="../gui/main_window.py" line="848"/>
         <source>manual</source>
         <translation>manuell</translation>
     </message>
     <message>
-        <location filename="../gui/main_window.py" line="854"/>
+        <location filename="../gui/main_window.py" line="856"/>
         <source>Assignment history</source>
         <translation>Zuordnungshistorie</translation>
     </message>

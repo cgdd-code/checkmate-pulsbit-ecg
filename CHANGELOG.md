@@ -11,6 +11,7 @@ the development history; the code of those versions still reports `0.1.0.dev0` a
   finding, analysis hint, note. Remembered.
 - Program icon (window, Windows .exe, macOS app) and a drawing of the supported device in READMEs and user guide
   (own drawing, no vendor logo). Sources `packaging/icon.svg`, `docs/images/device.svg`; `tools/make_icons.py`.
+- Note on how the program was made (“vibe coding” with an AI coding assistant) in READMEs, user guide and About dialog.
 
 ## [0.8.0] – 2026-12-10
 

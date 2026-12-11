@@ -5,6 +5,10 @@
 > **Experimentelle Software – kein Medizinprodukt – keine ärztliche Diagnose.**
 > Gerätebefunde und automatische Analysen sind nur Hinweise. Bei Beschwerden wenden Sie sich an eine Ärztin oder einen Arzt.
 
+> **Mit „Vibe Coding“ erstellt.** Dieses Programm wurde weitgehend von einem KI-Programmierassistenten (Claude Code von
+> Anthropic) geschrieben, angeleitet von einem Menschen, der es am echten Gerät getestet hat. Es ist durch automatische
+> Tests abgesichert, kann aber Fehler enthalten – auch deshalb sind seine Ergebnisse nur Hinweise.
+
 Diese Anleitung ist auch im Programm eingebaut: Werkzeugleiste **Hilfe** oder **F1**.
 
 **Inhalt:** [1 Überblick](#1-überblick) · [2 Installation](#2-installation) · [3 Erster Start](#3-erster-start) ·

@@ -48,6 +48,11 @@
         <source>User guide: toolbar “Help” or F1.</source>
         <translation>Anleitung: Werkzeugleiste „Hilfe“ oder F1.</translation>
     </message>
+    <message>
+        <location filename="../gui/dialogs.py" line="533"/>
+        <source>Made by “vibe coding”: program code, documentation, drawings and icon were written largely by an AI coding assistant (Claude Code by Anthropic), guided by a human who set the goals and tested the program on the real device. It is covered by automated tests but may contain errors – another reason why its results are hints only.</source>
+        <translation>Mit „Vibe Coding“ erstellt: Programmcode, Dokumentation, Zeichnungen und Icon wurden weitgehend von einem KI-Programmierassistenten (Claude Code von Anthropic) geschrieben, angeleitet von einem Menschen, der die Ziele gesetzt und das Programm am echten Gerät getestet hat. Es ist durch automatische Tests abgesichert, kann aber Fehler enthalten – auch deshalb sind seine Ergebnisse nur Hinweise.</translation>
+    </message>
 </context>
 <context>
     <name>AnalysisDialog</name>
@@ -815,22 +820,22 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
 <context>
     <name>NoteDialog</name>
     <message>
-        <location filename="../gui/dialogs.py" line="571"/>
+        <location filename="../gui/dialogs.py" line="577"/>
         <source>Note – %1</source>
         <translation>Notiz – %1</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="573"/>
+        <location filename="../gui/dialogs.py" line="579"/>
         <source>Symptoms and situation:</source>
         <translation>Symptome und Situation:</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="582"/>
+        <location filename="../gui/dialogs.py" line="588"/>
         <source>Note (free text, e.g. activity, medication, how you felt):</source>
         <translation>Notiz (freier Text, z. B. Tätigkeit, Medikament, Befinden):</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="586"/>
+        <location filename="../gui/dialogs.py" line="592"/>
         <source>The note appears in the list, in reports and exports, and can be used as a filter.</source>
         <translation>Die Notiz erscheint in der Liste, in Berichten und Exporten und lässt sich als Filter nutzen.</translation>
     </message>
@@ -977,7 +982,7 @@ Das ist der einzige Befehl, der auf das Gerät schreibt.</translation>
         <translation>Für das Gerät „Checkme Plus“ (USB-Gerätetyp 53 / Bluetooth-Name „Pulsebit ####“). Andere Modelle werden nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../gui/dialogs.py" line="561"/>
+        <location filename="../gui/dialogs.py" line="567"/>
         <source>About %1</source>
         <translation>Über %1</translation>
     </message>

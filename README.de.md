@@ -126,6 +126,18 @@ Die Bilder zeigen künstliche Daten und erfundene Personen.
 - [Anleitung](docs/ANLEITUNG.md): Installation, Gerät auslesen, Personen, Ansehen, Analyse, Berichte, Export,
   Tastenkürzel, Fehlerbehebung.
 
+## Wie dieses Programm entstanden ist (Vibe Coding)
+
+Diese Anwendung ist durch **„Vibe Coding“** entstanden: Programmcode, Dokumentation, die Gerätedokumentation in
+`protocol/`, Zeichnungen und Icon wurden weitgehend von einem KI-Programmierassistenten (**Claude Code** von Anthropic)
+geschrieben – Schritt für Schritt angeleitet von einem Menschen, der die Ziele gesetzt, die Funktionen ausgewählt, das
+Programm am echten Gerät getestet und die Ergebnisse geprüft hat. Nichts davon wurde Zeile für Zeile von einer
+erfahrenen Entwicklerin oder einem erfahrenen Entwickler für Medizinsoftware geschrieben.
+
+Der Code ist durch automatische Tests abgesichert und die Analyse wurde an öffentlichen Referenzdaten geprüft; trotzdem
+können Fehler enthalten sein, die ein klassischer Entwicklungs- und Prüfprozess gefunden hätte. Auch deshalb ist das
+Programm **kein Medizinprodukt** und seine Ergebnisse sind nur Hinweise.
+
 ## Stand
 
 | Teil | Stand |

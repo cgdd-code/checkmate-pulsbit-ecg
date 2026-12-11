@@ -122,6 +122,17 @@ The screenshots show synthetic data and invented persons.
 - [User guide](docs/GUIDE.md): installation, reading the device, persons, viewing, analysis, reports, export,
   shortcuts, troubleshooting.
 
+## How this program was made (vibe coding)
+
+This application was created by **“vibe coding”**: the program code, the documentation, the device documentation in
+`protocol/`, the drawings and the icon were written largely by an AI coding assistant (**Claude Code** by Anthropic),
+guided step by step by a human who set the goals, chose the features, tested the program on the real device and
+reviewed the results. Nothing here was written line by line by an experienced medical-software developer.
+
+The code is covered by automated tests and the analysis was checked against public reference data, but there can still
+be errors that a classic development and review process would have found. This is one more reason why the program is
+**not a medical device** and its results are hints only.
+
 ## Status
 
 | Part | State |

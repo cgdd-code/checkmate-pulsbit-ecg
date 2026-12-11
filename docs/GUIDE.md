@@ -5,6 +5,10 @@
 > **Experimental software – not a medical device – not a medical diagnosis.**
 > Device findings and automatic analyses are hints only. If you have symptoms, see a doctor.
 
+> **Vibe-coded.** This program was written largely by an AI coding assistant (Claude Code by Anthropic) under the
+> guidance of a human who tested it on the real device. It is covered by automated tests but may contain errors –
+> another reason why its results are hints only.
+
 This guide is also built into the program: toolbar **Help** or **F1**.
 
 **Contents:** [1 Overview](#1-overview) · [2 Installation](#2-installation) · [3 First start](#3-first-start) ·
